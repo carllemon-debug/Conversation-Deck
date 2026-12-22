@@ -2581,6 +2581,9 @@ async function init(){
   renderHistoryList();
 
   if(roomCode) startRoomPolling();
+
+  joinFromLink(); // an invite link opens straight into that game
+  window.addEventListener('hashchange', joinFromLink);
 }
 init();
 </script>

@@ -197,6 +197,7 @@ function endCodeGame(){
   if(!codeGame) return;
   deck = codeGame.deck; currentIndex = codeGame.index;
   codeGame = null;
+  rememberPlace();
   if(!deck[currentIndex]) buildDeck();
   renderRoomUI(); renderFilters(); renderCard();
 }
@@ -214,6 +215,169 @@ function renderCodeUI(){
   if(!codeGame) return;
   document.getElementById('codeName').textContent = codeGame.code;
   document.getElementById('codeCard').value = currentIndex + 1;
+  rememberPlace();
+}
+
+/* ---------- Invites ----------
+   An invite link looks like SITE#play=CODE&card=7&cats=1f. The part after #
+   never leaves the phone, so the link works offline too once the deck is saved. */
+const SITE = "https://carllemon-debug.github.io/Conversation-Deck/";
+const onWebsite = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname);
+
+function inviteHash(){
+  const keys = Object.keys(CATEGORIES);
+  let hash = "#play=" + codeGame.code + "&card=" + (currentIndex + 1);
+  if(activeFilters.size < keys.length)
+    hash += "&cats=" + keys.reduce((n, k, i) => n + (activeFilters.has(k) ? 2 ** i : 0), 0).toString(16);
+  return hash;
+}
+
+function inviteLink(){
+  return (onWebsite ? location.origin + location.pathname : SITE) + inviteHash();
+}
+
+function joinFromLink(){
+  const params = new URLSearchParams(location.hash.slice(1));
+  const code = params.get("play");
+  if(!code || !code.replace(/[^A-Za-z0-9]/g, "")) return;
+  const card = parseInt(params.get("card"), 10) || 1, cats = parseInt(params.get("cats"), 16);
+  startCodeGame(code);
+  if(cats > 0){
+    const picked = Object.keys(CATEGORIES).filter((k, i) => Math.floor(cats / 2 ** i) % 2);
+    if(picked.length){ activeFilters = new Set(picked); buildDeck(); renderFilters(); }
+  }
+  goToCard(card);
+}
+
+// On the website, the address keeps your place so a refresh returns to the same card.
+function rememberPlace(){
+  if(!onWebsite) return;
+  try{ window.history.replaceState(null, "", codeGame ? inviteHash() : location.pathname); }catch(e){ /* cosmetic */ }
+}
+
+function showInvite(){
+  if(!codeGame) document.getElementById('codeNew').click();
+  const box = document.getElementById('inviteBox'), link = inviteLink();
+  const say = t => { document.getElementById('inviteSay').textContent = t; };
+  document.getElementById('inviteCode').textContent = codeGame.code;
+  document.getElementById('inviteUrl').textContent = link;
+  document.getElementById('inviteQr').innerHTML = qrSvg(link);
+  say("");
+  const share = document.getElementById('inviteShare');
+  share.hidden = !onWebsite || !navigator.share;
+  share.onclick = async () => {
+    try{ await navigator.share({ title: "The Conversation Deck", text: "Join my game. Code: " + codeGame.code, url: link }); }
+    catch(e){ if(e.name !== "AbortError") say("Sharing didn't open. Copy the link instead."); }
+  };
+  document.getElementById('inviteCopy').onclick = async () => {
+    try{ await navigator.clipboard.writeText(link); say("Link copied. Paste it into a text."); }
+    catch(e){ say("Copying is blocked here. Press and hold the link to copy it."); }
+  };
+  document.getElementById('inviteClose').onclick = () => box.close();
+  if(!box.open) box.showModal();
+}
+
+function addInviteUI(){
+  document.body.insertAdjacentHTML("beforeend", `
+  <style>
+    .inviteBtn{ display:block; width:100%; min-height:48px; margin-top:12px; font-family:'Special Elite', monospace; font-size:15px; background:var(--oxblood); color:#fdfaf2; border:2px solid var(--ink); border-radius:6px; cursor:pointer; }
+    #inviteBox{ width:min(380px, calc(100vw - 24px)); border:2px solid var(--ink); border-radius:8px; background:#fdfaf2; color:var(--ink); padding:20px; text-align:center; font-size:16px; line-height:1.45; }
+    #inviteBox::backdrop{ background:rgba(20,18,16,.6); }
+    #inviteBox h2{ font-family:'Special Elite', monospace; font-weight:400; font-size:24px; margin:0; }
+    #inviteBox p{ margin:8px 0; }
+    #inviteQr svg{ display:block; width:min(230px, 100%); margin:12px auto; background:#fff; border-radius:6px; }
+    #inviteCode{ font-family:'JetBrains Mono', monospace; font-size:22px; letter-spacing:3px; color:var(--oxblood); }
+    #inviteUrl{ font-size:13px; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
+    #inviteBox .codeRow{ justify-content:center; }
+    #inviteBox [hidden]{ display:none; }
+    body.dim #inviteBox{ background:#2A2724; color:#E8DFC8; border-color:#8a8371; }
+    body.dim #inviteCode{ color:#E9A79B; }
+  </style>
+  <dialog id="inviteBox" aria-labelledby="inviteTitle">
+    <h2 id="inviteTitle">Invite players</h2>
+    <p>Scan with the other phone's camera, or send the link. It opens the game at your current card.</p>
+    <div id="inviteQr"></div>
+    <p>Or type this code: <br><b id="inviteCode"></b></p>
+    <p id="inviteUrl"></p>
+    <div class="codeRow">
+      <button class="secondary" id="inviteShare">SHARE</button>
+      <button class="secondary" id="inviteCopy">COPY LINK</button>
+      <button class="secondary" id="inviteClose">CLOSE</button>
+    </div>
+    <p id="inviteSay" role="status"></p>
+  </dialog>`);
+  for(const id of ['codeOff', 'codeOn']){
+    const b = document.createElement('button');
+    b.className = 'inviteBtn'; b.textContent = 'INVITE PLAYERS'; b.onclick = showInvite;
+    document.getElementById(id).append(b);
+  }
+}
+
+/* A small QR encoder: version 5, error correction L, up to 106 bytes. Returns "" if too long. */
+function qrSvg(text){
+  const bytes = new TextEncoder().encode(text), N = 37, DATA = 108, EC = 26;
+  if(bytes.length > 106) return "";
+  let bits = "0100" + bytes.length.toString(2).padStart(8, "0") + [...bytes].map(b => b.toString(2).padStart(8, "0")).join("");
+  bits += "0".repeat(Math.min(4, DATA * 8 - bits.length));
+  bits += "0".repeat((8 - bits.length % 8) % 8);
+  const words = bits.match(/.{8}/g).map(b => parseInt(b, 2));
+  for(let pad = 0xEC; words.length < DATA; pad ^= 0xFD) words.push(pad);
+
+  const exp = [], log = []; // Reed-Solomon over GF(256)
+  for(let i = 0, x = 1; i < 255; i++){ exp[i] = x; log[x] = i; x <<= 1; if(x > 255) x ^= 0x11D; }
+  const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+  let gen = [1];
+  for(let i = 0; i < EC; i++){
+    const next = [...gen, 0];
+    gen.forEach((g, j) => { next[j + 1] ^= mul(g, exp[i]); });
+    gen = next;
+  }
+  const rest = [...words, ...Array(EC).fill(0)];
+  for(let i = 0; i < DATA; i++){ const f = rest[i]; if(f) gen.forEach((g, j) => { rest[i + j] ^= mul(g, f); }); }
+  const stream = [...words, ...rest.slice(DATA)].map(b => b.toString(2).padStart(8, "0")).join("");
+
+  const base = Array.from({ length: N }, () => Array(N).fill(null)); // null = free for data
+  const put = (r, c, v) => { if(r >= 0 && c >= 0 && r < N && c < N) base[r][c] = v ? 1 : 0; };
+  for(const [r0, c0] of [[0, 0], [0, N - 7], [N - 7, 0]])
+    for(let r = -1; r < 8; r++) for(let c = -1; c < 8; c++){
+      const d = Math.max(Math.abs(r - 3), Math.abs(c - 3));
+      put(r0 + r, c0 + c, d !== 2 && d !== 4);
+    }
+  for(let i = 8; i < N - 8; i++){ put(6, i, i % 2 === 0); put(i, 6, i % 2 === 0); }
+  for(let r = -2; r < 3; r++) for(let c = -2; c < 3; c++) put(30 + r, 30 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  const format = (grid, mask) => {
+    const d = 8 | mask; let e = d << 10;
+    for(let i = 14; i >= 10; i--) if(e >> i & 1) e ^= 0x537 << (i - 10);
+    const f = (d << 10 | e) ^ 0x5412, bit = i => f >> i & 1;
+    for(let i = 0; i < 15; i++){
+      grid[i < 6 ? i : i < 8 ? i + 1 : N - 15 + i][8] = bit(i);
+      grid[8][i < 8 ? N - 1 - i : i === 8 ? 7 : 14 - i] = bit(i);
+    }
+    grid[N - 8][8] = 1;
+  };
+  format(base, 0);
+  const masks = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2,
+    (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+  let best = null, low = Infinity;
+  masks.forEach((mask, m) => {
+    const g = base.map(row => [...row]);
+    let k = 0;
+    for(let right = N - 1, up = true; right > 0; right -= 2, up = !up){
+      if(right === 6) right--;
+      for(let i = 0; i < N; i++) for(const c of [right, right - 1]){
+        const r = up ? N - 1 - i : i;
+        if(base[r][c] === null) g[r][c] = +(stream[k++] || 0) ^ (mask(r, c) === 0 ? 1 : 0);
+      }
+    }
+    format(g, m);
+    let score = 0; // fewer long runs and solid blocks scan better
+    for(let r = 0; r < N; r++) for(const line of [g[r], g.map(row => row[r])])
+      for(const run of line.join("").match(/0{5,}|1{5,}/g) || []) score += run.length - 2;
+    for(let r = 1; r < N; r++) for(let c = 1; c < N; c++) if(g[r][c] === g[r - 1][c] && g[r][c] === g[r][c - 1] && g[r][c] === g[r - 1][c - 1]) score += 3;
+    if(score < low){ low = score; best = g; }
+  });
+  const path = best.map((row, r) => row.map((v, c) => v ? `M${c + 4} ${r + 4}h1v1h-1z` : "").join("")).join("");
+  return `<svg viewBox="0 0 ${N + 8} ${N + 8}" role="img" aria-label="QR code that joins this game" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }
 
 /* ---------- Full list ---------- */
@@ -233,6 +397,7 @@ function showDeckList(view, html){
 let pickOnly = false; // the next category tapped becomes the only one
 
 function wireExtras(){
+  addInviteUI();
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   const input = document.getElementById('codeInput');
   on('codeStart', 'click', () => startCodeGame(input.value));

@@ -14,7 +14,7 @@ Open `index.html` in a browser, keeping `extra.js` in the same folder. There is 
 
 Saved progress and private rooms use Claude's artifact storage, so they work only in the version hosted on claude.ai. Anywhere else, the deck still deals cards, filters, follow-ups and game codes, but nothing is saved after the page closes.
 
-A game code sets the order of the cards so several phones deal the same deck. It is not a password.
+A game code sets the order of the cards so several phones deal the same deck. It is not a password. **Invite Players** shows a QR code and a link that open the same game at the current card.
 
 ## Offline play
 
