@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Conversation Deck</title>
+<meta name="claude:search" content="A large conversation card deck for couples on a night out or a trip. Players draw question cards by category, from funny and nostalgic to deeper talks, guessing games, plans for next year and dares, and some cards open a follow-up. It has favorites, history, custom questions, a dim mode, game codes that deal the same cards on several phones, and private rooms that keep signed-in phones in sync. Styled like a vintage paper card. Also known as date night questions or couples question cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EBE0C8;
+    --ink: #23252B;
+    --oxblood: #7A2E2E;
+    --oxblood-dark: #5C2222;
+    --brass: #A6822F;
+    --sage: #4F6D5A;
+    --navy: #22283B;
+    --plum: #5C3A5C;
+    --shadow: rgba(35,37,43,0.3);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: radial-gradient(ellipse at top left, rgba(122,46,46,0.08), transparent 55%), var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{max-width:520px; width:100%; padding:22px 16px 60px;}
+
+  header{ text-align:center; margin-bottom:18px; }
+  .subhead{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--oxblood); margin-bottom:4px;
+  }
+  h1{
+    font-family:'Special Elite', monospace;
+    font-size:clamp(24px, 7vw, 32px);
+    margin:2px 0 0; letter-spacing:1px; color:var(--navy);
+  }
+
+  .filters{
+    display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:16px 0;
+  }
+  .filter-chip{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:.5px;
+    padding:6px 11px; border-radius:14px; cursor:pointer; user-select:none;
+    border:1.5px solid var(--ink); background:#fff; color:var(--ink);
+    transition:background .15s, color .15s;
+  }
+  .filter-chip.active{ color:#fff; border-color:transparent; }
+
+  #deckArea{ position:relative; height:330px; margin:10px 0 4px; }
+  #moreBtn{ align-self:center; margin-top:18px; min-height:44px; position:relative; z-index:1; }
+  #moreText{ margin-top:16px; padding-top:14px; border-top:1px dashed var(--brass); font-size:17px; line-height:1.45; }
+  #moreBtn[hidden], #moreText[hidden]{ display:none; }
+  body.dim #moreBtn{ color:#E8DFC8; border-color:#8a8371; }
+  .flipcard{
+    position:absolute; inset:0;
+    border:2px solid var(--ink);
+    background:#fdfaf2;
+    box-shadow:6px 6px 0 var(--shadow);
+    border-radius:8px;
+    display:flex; flex-direction:column;
+    padding:26px 24px;
+    text-align:center;
+    justify-content:center;
+  }
+  .flipcard::before{
+    content:"";
+    position:absolute; top:10px; left:10px; right:10px; bottom:10px;
+    border:1px dashed rgba(35,37,43,0.25);
+    border-radius:4px;
+    pointer-events:none;
+  }
+  .cat-tag{
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:1.5px;
+    text-transform:uppercase; margin-bottom:14px; align-self:center;
+    padding:4px 12px; border-radius:12px; color:#fff;
+  }
+  .question-text{
+    font-family:'Source Serif 4', serif; font-weight:600;
+    font-size:clamp(17px, 5vw, 21px); line-height:1.45; color:var(--ink);
+  }
+  .card-num{
+    position:absolute; bottom:10px; right:14px;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; color:#999;
+  }
+
+  #controls{
+    display:flex; gap:10px; justify-content:center; margin-top:18px;
+  }
+  button.primary{
+    font-family:'Special Elite', monospace; font-size:14px; letter-spacing:.5px;
+    background:var(--oxblood); color:var(--paper); border:2px solid var(--ink);
+    padding:12px 26px; border-radius:6px; cursor:pointer;
+  }
+  button.primary:active{ background:var(--oxblood-dark); }
+  button.secondary{
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    background:none; color:var(--navy); border:1.5px solid var(--navy);
+    padding:11px 16px; border-radius:6px; cursor:pointer;
+  }
+
+  #deckStatus{
+    text-align:center; margin-top:12px;
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; color:#8a8371;
+  }
+
+  footer{
+    margin-top:34px; text-align:center;
+    font-family:'JetBrains Mono', monospace; font-size:9px;
+    letter-spacing:1.2px; color:#8a8371;
+  }
+
+  /* ---- New feature styles ---- */
+  #darkModeBtn{
+    margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    background:none; border:1.5px solid var(--navy); color:var(--navy);
+    padding:5px 10px; border-radius:12px; cursor:pointer;
+  }
+
+  #turnIndicator{
+    text-align:center; margin-bottom:10px;
+    font-family:'Special Elite', monospace; font-size:13px;
+    color:var(--oxblood); min-height:18px;
+  }
+
+  #remainingCount{
+    text-align:center; margin-bottom:8px;
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; color:#8a8371;
+  }
+
+  #favBtn{
+    position:absolute; top:10px; right:12px;
+    background:none; border:none; font-size:22px; cursor:pointer;
+    color:var(--brass); z-index:2; line-height:1;
+  }
+  #favBtn.active{ color:var(--oxblood); }
+
+  #customSection, #favSection{
+    margin-top:16px; border:1.5px solid var(--navy); border-radius:6px;
+    background:#fdfaf2; padding:8px 14px;
+  }
+  #customSection summary, #favSection summary{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.5px;
+    cursor:pointer; color:var(--navy); padding:4px 0;
+  }
+  #customForm{ display:flex; gap:8px; margin-top:10px; }
+  #customInput{
+    flex:1; font-family:'Source Serif 4', serif; font-size:13px;
+    padding:8px 10px; border:1.5px solid var(--ink); border-radius:5px;
+  }
+  #addCustomBtn{
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    background:var(--sage); color:#fff; border:none; border-radius:5px;
+    padding:8px 14px; cursor:pointer;
+  }
+  #favList{ margin-top:10px; max-height:220px; overflow-y:auto; }
+  .fav-item{
+    font-size:12.5px; padding:8px 0; border-bottom:1px dashed rgba(35,37,43,0.2);
+    display:flex; justify-content:space-between; gap:8px; align-items:flex-start;
+  }
+  .fav-item .fav-remove{
+    background:none; border:none; color:var(--oxblood); cursor:pointer;
+    font-family:'JetBrains Mono', monospace; font-size:10px; flex-shrink:0;
+  }
+  #favList .empty-note{ color:#999; font-size:11.5px; font-family:'JetBrains Mono', monospace; }
+
+  #historySection{
+    margin-top:16px; border:1.5px solid var(--navy); border-radius:6px;
+    background:#fdfaf2; padding:8px 14px;
+  }
+  #historySection summary{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.5px;
+    cursor:pointer; color:var(--navy); padding:4px 0;
+  }
+  #historyList{ margin-top:10px; max-height:220px; overflow-y:auto; }
+  .history-item{
+    font-size:12px; padding:6px 0; border-bottom:1px dashed rgba(35,37,43,0.15);
+    color:#555;
+  }
+  .history-item .h-num{ color:var(--brass); font-family:'JetBrains Mono', monospace; font-size:10px; margin-right:6px; }
+  #clearHistoryBtn{
+    margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    background:none; border:1px solid var(--oxblood); color:var(--oxblood);
+    padding:5px 10px; border-radius:5px; cursor:pointer;
+  }
+
+  #printBtn{
+    margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    background:none; border:1.5px solid var(--sage); color:var(--sage);
+    padding:5px 10px; border-radius:12px; cursor:pointer;
+  }
+
+  /* Card flip animation */
+  .flipcard{ transition: transform 0.35s ease, opacity 0.35s ease; }
+  .flipcard.flipping{ transform: rotateY(90deg) scale(0.92); opacity: 0; }
+
+  @media print{
+    header, .filters, #remainingCount, #turnIndicator, #deckArea, #controls,
+    #deckStatus, #customSection, #favSection, #historySection, footer{ display:none !important; }
+    #printView{ display:block !important; }
+  }
+  #printView{ display:none; }
+  #printView h2{ font-family:'Special Elite', monospace; color:var(--navy); }
+  #printView .print-cat{ margin-top:18px; }
+  #printView .print-cat h3{ font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--oxblood); }
+  #printView ol{ font-size:12px; line-height:1.6; }
+
+  /* ---- Dark / dim mode ---- */
+  body.dim{
+    background: radial-gradient(ellipse at top left, rgba(122,46,46,0.15), transparent 55%), #1B1A18;
+    color:#E8DFC8;
+  }
+  body.dim h1, body.dim .question-text{ color:#F0E6C8; }
+  body.dim .flipcard{ background:#2A2724; border-color:#5A5548; }
+  body.dim .filter-chip{ background:#2A2724; color:#E8DFC8; }
+  body.dim #customSection, body.dim #favSection{ background:#2A2724; border-color:#5A5548; }
+  body.dim #customInput{ background:#1B1A18; color:#E8DFC8; border-color:#5A5548; }
+  body.dim #darkModeBtn{ color:#E8DFC8; border-color:#8a8371; }
+
+  /* ---- Private Room ---- */
+  #roomSection{
+    margin:14px 0; border:2px solid var(--sage); border-radius:8px;
+    background:#fdfaf2; padding:12px 16px;
+  }
+  #roomSection.connected{ border-color:var(--oxblood); }
+  #roomJoinForm{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  #roomCodeInput{
+    flex:1; min-width:120px; font-family:'JetBrains Mono', monospace; font-size:16px;
+    letter-spacing:2px; text-transform:uppercase; text-align:center;
+    padding:9px 10px; border:1.5px solid var(--ink); border-radius:5px;
+  }
+  #roomJoinBtn{
+    font-family:'Special Elite', monospace; font-size:12px;
+    background:var(--sage); color:#fff; border:none; border-radius:5px;
+    padding:9px 16px; cursor:pointer;
+  }
+  #roomCreateBtn{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px;
+    background:none; border:1.5px solid var(--sage); color:var(--sage);
+    border-radius:5px; padding:8px 12px; cursor:pointer;
+  }
+  #roomStatus{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+  }
+  #roomStatus .code-display{
+    font-family:'Special Elite', monospace; font-size:20px; letter-spacing:3px;
+    color:var(--oxblood); background:#fff; border:1.5px dashed var(--oxblood);
+    padding:5px 14px; border-radius:6px;
+  }
+  #roomStatus .room-label{ font-family:'JetBrains Mono', monospace; font-size:9.5px; color:#8a8371; }
+  #leaveRoomBtn{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    background:none; border:1px solid var(--oxblood); color:var(--oxblood);
+    border-radius:5px; padding:6px 10px; cursor:pointer;
+  }
+  #syncNowBtn{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    background:none; border:1px solid var(--sage); color:var(--sage);
+    border-radius:5px; padding:6px 10px; cursor:pointer; margin-left:6px;
+  }
+  #roomHint{ font-family:'JetBrains Mono', monospace; font-size:8.3px; color:#8a8371; margin-top:6px; }
+  body.dim #roomSection{ background:#2A2724; }
+  body.dim #roomCodeInput{ background:#1B1A18; color:#E8DFC8; border-color:#5A5548; }
+  body.dim #roomStatus .code-display{ background:#1B1A18; }
+
+  /* ---- Privacy panel ---- */
+  #privacySection{
+    margin:12px 0; border:1.5px solid var(--navy); border-radius:6px;
+    background:#fdfaf2; padding:10px 14px;
+  }
+  #privacySection summary{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.5px;
+    cursor:pointer; color:var(--navy);
+  }
+  #privacyBody p{
+    font-family:'Source Serif 4', serif; font-size:12.5px; line-height:1.5;
+    margin:8px 0; color:#333;
+  }
+  #privacySection.active{ border-color:var(--oxblood); background:#FBF0F0; }
+  body.dim #privacySection{ background:#2A2724; }
+  body.dim #privacyBody p{ color:#ccc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="subhead">A DECK FOR TWO // ANY NIGHT OUT</div>
+    <h1>THE CONVERSATION DECK</h1>
+    <button id="darkModeBtn" title="Toggle dim mode">🌙 DIM MODE</button>
+    <button id="printBtn" title="See and copy every question">📋 FULL LIST</button>
+  </header>
+
+  <details id="privacySection">
+    <summary>🔒 Privacy &amp; data — what's saved, and how to keep this fully private</summary>
+    <div id="privacyBody">
+      <p><b>Not signed in:</b> nothing is saved, and it all clears when you close or refresh the page.</p>
+      <p><b>Game Code:</b> the code only sets the order of the cards. Nothing you do is shared with the other phones.</p>
+      <p><b>Solo mode (default):</b> if you're signed in, your progress, favorites, and history are saved to your account so they're there next time you open this. Not shared with anyone.</p>
+      <p><b>Private Room mode:</b> anything you do is visible to anyone who has your room code — same progress, favorites, and history sync to both phones. Room codes are short and meant for sharing between two people, not a real security boundary — don't rely on one to keep something truly sensitive private.</p>
+      <p><b>Privacy Mode (below):</b> nothing is saved anywhere, ever — not even to your account. Everything lives only in this browser tab's memory and disappears the moment you close or refresh the page. This is the strongest privacy option here.</p>
+      <label class="chk" style="margin-top:8px; display:flex; align-items:center; gap:8px; font-family:'JetBrains Mono', monospace; font-size:12px;">
+        <input type="checkbox" id="privacyModeToggle">
+        Turn on Privacy Mode (disables saving and disables Private Rooms for this session)
+      </label>
+      <button id="clearAllDataBtn" style="margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:9.5px; background:none; border:1px solid var(--oxblood); color:var(--oxblood); border-radius:5px; padding:6px 10px; cursor:pointer;">🗑️ PERMANENTLY DELETE ALL MY SAVED DATA</button>
+    </div>
+  </details>
+
+  <div id="roomSection">
+    <div id="roomJoinView">
+      <div id="roomJoinForm">
+        <input type="text" id="roomCodeInput" placeholder="ROOM CODE" maxlength="6">
+        <button id="roomJoinBtn">JOIN / CREATE ROOM</button>
+      </div>
+      <div id="roomHint">Enter any code to create a room, or type your partner's code to join theirs. Both phones in the same room stay in sync — same deck progress, same favorites, same history.</div>
+      <button id="roomCreateBtn" style="margin-top:8px;">🎲 GENERATE A NEW ROOM CODE FOR US</button>
+    </div>
+    <div id="roomConnectedView" style="display:none;">
+      <div id="roomStatus">
+        <div>
+          <div class="room-label">CONNECTED TO ROOM</div>
+          <div class="code-display" id="roomCodeDisplay"></div>
+        </div>
+        <div>
+          <button id="syncNowBtn">🔄 SYNC NOW</button>
+          <button id="leaveRoomBtn">LEAVE ROOM</button>
+        </div>
+      </div>
+      <div id="roomHint">Share this code with your partner so their phone joins the same room. Progress syncs automatically every few seconds.</div>
+    </div>
+  </div>
+
+
+  <style>
+    #codeSection{ margin:14px 0; border:2px solid var(--brass); border-radius:8px; background:#fdfaf2; padding:12px 16px; }
+    #codeSection b{ font-family:'Special Elite', monospace; font-size:16px; }
+    #codeSection p{ font-size:14px; line-height:1.45; margin:6px 0 10px; }
+    .codeRow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .codeRow button, #catTools button, #askBox button, #printView button{ min-height:44px; }
+    #codeInput, #codeCard{ font-family:'JetBrains Mono', monospace; font-size:16px; padding:9px 10px; border:1.5px solid var(--ink); border-radius:5px; background:#fff; color:var(--ink); min-height:44px; }
+    #codeInput{ flex:1; min-width:120px; text-transform:uppercase; text-align:center; letter-spacing:2px; }
+    #codeCard{ width:84px; text-align:center; }
+    #codeName{ color:var(--oxblood); letter-spacing:2px; }
+    #catTools{ display:flex; gap:8px; justify-content:center; margin-top:14px; }
+    #askBox{ max-width:min(420px, calc(100vw - 32px)); border:2px solid var(--ink); border-radius:8px; background:#fdfaf2; color:var(--ink); padding:20px; font-size:16px; line-height:1.45; }
+    #askBox::backdrop{ background:rgba(20,18,16,.6); }
+    #askBox div{ display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+    #printView.open{ display:block; margin-top:24px; }
+    #codeSection [hidden], #codeSection[hidden], #roomSection[hidden], #askBox [hidden]{ display:none; }
+    body.dim #codeSection, body.dim #askBox{ background:#2A2724; color:#E8DFC8; border-color:#8a8371; }
+    body.dim #codeInput, body.dim #codeCard{ background:#1B1A18; color:#E8DFC8; border-color:#8a8371; }
+    body.dim #codeName{ color:#E9A79B; }
+    body.dim button.secondary{ color:#E8DFC8; border-color:#8a8371; }
+  </style>
+  <div id="codeSection">
+    <div id="codeOff">
+      <b>Play with a game code</b>
+      <p>Enter the same code on each phone and you all get the same cards in the same order. No sign-in needed.</p>
+      <div class="codeRow">
+        <input type="text" id="codeInput" maxlength="12" placeholder="CODE" aria-label="Game code" autocomplete="off">
+        <button class="secondary" id="codeStart">START</button>
+        <button class="secondary" id="codeNew">MAKE A CODE</button>
+      </div>
+    </div>
+    <div id="codeOn" hidden>
+      <b>Game code: <span id="codeName"></span></b>
+      <p>Tap Next Card together. If a phone falls behind, type the right card number. Keep the same categories on across phones.</p>
+      <div class="codeRow">
+        <label for="codeCard">Card</label><input type="number" id="codeCard" min="1" inputmode="numeric">
+        <button class="secondary" id="codeBack">BACK ONE</button>
+        <button class="secondary" id="codeEnd">END GAME</button>
+      </div>
+    </div>
+  </div>
+  <dialog id="askBox"><span id="askText"></span><div><button class="secondary" id="askNo">CANCEL</button><button class="secondary" id="askYes">OK</button></div></dialog>
+  <div id="catTools"><button class="secondary" id="catAll">ALL CATEGORIES</button><button class="secondary" id="catOne">JUST ONE CATEGORY</button></div>
+
+  <div id="turnIndicator"></div>
+
+  <div class="filters" id="filters"></div>
+  <div id="remainingCount"></div>
+
+  <div id="deckArea">
+    <div class="flipcard" id="flipcard">
+      <button id="favBtn" title="Save as favorite">☆</button>
+      <div class="cat-tag" id="catTag"></div>
+      <div class="question-text" id="questionText"></div>
+      <button class="secondary" id="moreBtn" hidden>OPEN THE FOLLOW-UP</button>
+      <div id="moreText" hidden></div>
+      <div class="card-num" id="cardNum"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="secondary" id="shuffleBtn">↺ RESHUFFLE</button>
+    <button class="primary" id="nextBtn">NEXT CARD →</button>
+  </div>
+  <div id="resetRow" style="text-align:center; margin-top:8px;">
+    <button class="secondary" id="resetDeckBtn" style="font-size:9.5px; border-color:#999; color:#777;">⟲ RESET DECK (start fresh — new users or a full do-over)</button>
+  </div>
+  <div id="deckStatus"></div>
+
+  <details id="customSection">
+    <summary>➕ Add your own question</summary>
+    <div id="customForm">
+      <input type="text" id="customInput" placeholder="Type a question…" maxlength="200">
+      <button id="addCustomBtn">ADD</button>
+    </div>
+  </details>
+
+  <details id="favSection">
+    <summary>☆ Favorites (<span id="favCount">0</span>)</summary>
+    <div id="favList"></div>
+  </details>
+
+  <details id="historySection">
+    <summary>📜 Tonight's History (<span id="historyCount">0</span> asked)</summary>
+    <div id="historyList"></div>
+    <button id="clearHistoryBtn">CLEAR HISTORY</button>
+  </details>
+
+  <footer>PULL ONE OUT BETWEEN STOPS — NO WRONG ANSWERS</footer>
+
+  <div id="printView"></div>
+</div>
+
+<script src="extra.js"></script>
+<script>
+const CATEGORIES = {
+  deep:      { label: "Deeper", color: "#7A2E2E" },
+  funny:     { label: "Funny", color: "#A6822F" },
+  nostalgia: { label: "Nostalgia", color: "#4F6D5A" },
+  wouldyou:  { label: "Would You Rather", color: "#5C3A5C" },
+  thisorthat:{ label: "This or That", color: "#2A6F77" },
+  hottakes:  { label: "Hot Takes", color: "#B0552F" },
+  guessme:   { label: "Guess Me", color: "#8A6D3B" },
+  travel:    { label: "Travel Dreams", color: "#3D7A5C" },
+  appreciate:{ label: "Appreciation", color: "#C4833A" },
+  custom:    { label: "Your Own", color: "#4A4A4A" },
+  finale:    { label: "Finale", color: "#22283B" },
+  firstpour: { label: "First Pour", color: "#A8405A" },
+  nextyear:  { label: "Next Year", color: "#2F5D8A" },
+  dares:     { label: "Dares", color: "#8C3F12" },
+};
+
+const QUESTIONS = [
+  { cat: "deep", text: "What's something about me that you understood better after we got married than before?" },
+  { cat: "deep", text: "What's a moment in our relationship you think back on when things feel hard?" },
+  { cat: "deep", text: "Is there a version of your life you sometimes wonder about — and are you glad you didn't take it?" },
+  { cat: "deep", text: "What do you think I don't give myself enough credit for?" },
+  { cat: "deep", text: "What's a small thing I do that you never want me to stop doing?" },
+  { cat: "deep", text: "If you could relive one year of our marriage exactly as it happened, which one, and why?" },
+  { cat: "deep", text: "What's something you've changed your mind about because of me?" },
+
+  { cat: "funny", text: "What's the most ridiculous thing you've ever been genuinely mad at me about?" },
+  { cat: "funny", text: "If I got replaced by a robot for a week, how long would it take you to notice?" },
+  { cat: "funny", text: "What's my most \"old man\" or \"old lady\" habit?" },
+  { cat: "funny", text: "Which of my facial expressions do you think about most?" },
+  { cat: "funny", text: "If we had a couple's theme song that was secretly kind of embarrassing, what would it be?" },
+  { cat: "funny", text: "What's the weirdest food combination I've ever tried to convince you was good?" },
+
+  { cat: "nostalgia", text: "What's the toy from your childhood you'd be genuinely thrilled to find in mint condition tonight?" },
+  { cat: "nostalgia", text: "What's a cartoon or show from when you were a kid that you're embarrassed to admit you still love?" },
+  { cat: "nostalgia", text: "If we time-traveled back to when we were 10, would we have been friends?" },
+  { cat: "nostalgia", text: "What's one thing from the 80s/90s that deserves a comeback, and one that absolutely does not?" },
+
+  { cat: "wouldyou", text: "Would you rather have to dance badly in public once a week forever, or never dance again?" },
+  { cat: "wouldyou", text: "Would you rather I always told you the truth bluntly, or always softened it, even if slightly dishonest?" },
+  { cat: "wouldyou", text: "Would you rather relive our first date, or skip straight to a favorite future memory?" },
+  { cat: "wouldyou", text: "Would you rather we swapped one habit permanently — which one of mine would you take, and which of yours would you give me?" },
+
+  { cat: "finale", text: "What's a song that, if it came on right now, you'd drag me onto the dance floor for no matter what?" },
+
+  /* ---- 150 new questions added ---- */
+
+  // FUNNY (55)
+  { cat: "funny", text: "What's the most unnecessarily dramatic reaction you've ever had to something small?" },
+  { cat: "funny", text: "If our marriage had a blooper reel, what's the top clip?" },
+  { cat: "funny", text: "What's a food you pretend to like for my sake?" },
+  { cat: "funny", text: "If you had to describe me using only three emojis, what would they be?" },
+  { cat: "funny", text: "What's the weirdest thing you've caught me talking to myself about?" },
+  { cat: "funny", text: "If a pet of ours could leave a one-star review of us as owners, what would it say?" },
+  { cat: "funny", text: "What's a lie I told early in our relationship that you only found out about way later?" },
+  { cat: "funny", text: "What's the most \"us\" argument we've ever had — funny in hindsight, dead serious at the time?" },
+  { cat: "funny", text: "If I had a walk-out entrance song, what would it be?" },
+  { cat: "funny", text: "What's something you thought was totally normal until you met me and realized it wasn't?" },
+  { cat: "funny", text: "What's my most unhinged grocery store behavior?" },
+  { cat: "funny", text: "What's the smallest thing you've ever been irrationally annoyed at me for?" },
+  { cat: "funny", text: "What's something I do that you've never told me bothers you slightly?" },
+  { cat: "funny", text: "What household task have we silently agreed is \"my job\" that you secretly think you'd do better?" },
+  { cat: "funny", text: "If we had to convince a bartender we're celebrating something tonight (we're not), what's the lie?" },
+  { cat: "funny", text: "What's the most ridiculous nickname you've ever privately had for me?" },
+  { cat: "funny", text: "If I had a warning label, what would it say?" },
+  { cat: "funny", text: "What's a conspiracy theory you've half-jokingly developed about someone we know?" },
+  { cat: "funny", text: "What's the pettiest reason you've ever silently judged a stranger?" },
+  { cat: "funny", text: "If our relationship were a sitcom, what would the theme song sound like?" },
+  { cat: "funny", text: "What's the most confident I've ever been about something I was completely wrong about?" },
+  { cat: "funny", text: "What's a weirdly specific skill I have that no one would guess?" },
+  { cat: "funny", text: "If you had to sell me at a garage sale, what's the pitch?" },
+  { cat: "funny", text: "What's the most chaotic thing that's ever happened on one of our trips?" },
+  { cat: "funny", text: "What's a phrase or word I overuse without realizing it?" },
+  { cat: "funny", text: "If I woke up tomorrow with a random new accent, which one would suit me best?" },
+  { cat: "funny", text: "What's the worst gift idea you've ever seriously considered getting me?" },
+  { cat: "funny", text: "What's something you find weirdly attractive about me that makes no sense?" },
+  { cat: "funny", text: "If we had to start a band tonight, what would we call it?" },
+  { cat: "funny", text: "What's the most competitive you've ever seen me get over something trivial?" },
+  { cat: "funny", text: "What's a movie villain you think I secretly relate to a little too much?" },
+  { cat: "funny", text: "If you could swap one of my habits for a stranger's, which habit would you trade away?" },
+  { cat: "funny", text: "What's the most \"old married couple\" thing we've done, even though we don't feel old?" },
+  { cat: "funny", text: "What's a fight we've had that, looking back, was actually kind of stupid?" },
+  { cat: "funny", text: "If I got my own reality show, what would the tagline be?" },
+  { cat: "funny", text: "What's something you had to Google after I said it, assuming I made it up?" },
+  { cat: "funny", text: "What's the most dramatic exit I've ever made from a room?" },
+  { cat: "funny", text: "If we got matching tattoos tonight after one too many drinks, what's the worst possible option?" },
+  { cat: "funny", text: "What's a strange hill I will die on that you find genuinely funny?" },
+  { cat: "funny", text: "What's the closest we've ever come to getting kicked out of somewhere?" },
+  { cat: "funny", text: "If I had a superhero alter ego based on my actual personality, what would my power be?" },
+  { cat: "funny", text: "What's the most \"main character energy\" moment you've caught me having?" },
+  { cat: "funny", text: "What's a food order of mine that you think says a lot about me?" },
+  { cat: "funny", text: "If our first date happened today instead, what would go completely differently?" },
+  { cat: "funny", text: "What's something ridiculous you've caught yourself doing just to avoid waking me up?" },
+  { cat: "funny", text: "What's the weirdest compliment you've ever given me?" },
+  { cat: "funny", text: "If I had to give a toast at a stranger's wedding right now, what would I say?" },
+  { cat: "funny", text: "What's a trend or fad you're shocked I actually got into?" },
+  { cat: "funny", text: "What's the most passive-aggressive thing either of us has ever done over something small?" },
+  { cat: "funny", text: "If you had to guess my order at this bar before I said it, what would you guess?" },
+  { cat: "funny", text: "What's a story about us that's gotten more exaggerated every time we've told it?" },
+  { cat: "funny", text: "What's the most \"you married THIS person\" moment a friend has witnessed?" },
+  { cat: "funny", text: "If I had to DJ the rest of the night with only three songs, what would you bet I'd pick?" },
+  { cat: "funny", text: "What's something I insist is \"basically the same thing\" that clearly isn't?" },
+  { cat: "funny", text: "What's the most unnecessary thing we've ever argued about while driving?" },
+
+  // WOULD YOU RATHER (30)
+  { cat: "wouldyou", text: "Would you rather fight one horse-sized duck or a hundred duck-sized horses — and would you expect help from me?" },
+  { cat: "wouldyou", text: "Would you rather I always sang my sentences instead of talking, or always spoke in a British accent?" },
+  { cat: "wouldyou", text: "Would you rather relive our worst vacation moment, or skip dessert for a year?" },
+  { cat: "wouldyou", text: "Would you rather find out I secretly love a show you'd never expect, or secretly hate one you love?" },
+  { cat: "wouldyou", text: "Would you rather we always had to whisper-fight, or always had to make up in public?" },
+  { cat: "wouldyou", text: "Would you rather have a rewind button on our marriage, or a fast-forward button — and which would you use more?" },
+  { cat: "wouldyou", text: "Would you rather I planned every date from now on, or you did?" },
+  { cat: "wouldyou", text: "Would you rather know exactly what I'm thinking for one day, or have me know exactly what you're thinking?" },
+  { cat: "wouldyou", text: "Would you rather we swapped bad habits for a month, or swapped morning routines for a month?" },
+  { cat: "wouldyou", text: "Would you rather relive our wedding day exactly as it happened, or redo it completely differently?" },
+  { cat: "wouldyou", text: "Would you rather I only communicated in movie quotes, or only in song lyrics?" },
+  { cat: "wouldyou", text: "Would you rather we had unlimited money but had to move away from everyone we know, or stayed broke but close to home?" },
+  { cat: "wouldyou", text: "Would you rather always know when I'm lying, or always be able to get away with lying to me?" },
+  { cat: "wouldyou", text: "Would you rather relive one perfect ordinary day with me on repeat, or keep having new days that are just okay?" },
+  { cat: "wouldyou", text: "Would you rather I never learned any new hobbies again, or I never stuck with any hobby longer than a month?" },
+  { cat: "wouldyou", text: "Would you rather we had to sing our arguments as duets, or dance out our apologies?" },
+  { cat: "wouldyou", text: "Would you rather have a couple's catchphrase everyone knows us for, or a secret handshake no one else knows about?" },
+  { cat: "wouldyou", text: "Would you rather I got noticeably better at cooking, or noticeably better at remembering dates?" },
+  { cat: "wouldyou", text: "Would you rather relive tonight exactly as it's going, or skip ahead to see how it ends?" },
+  { cat: "wouldyou", text: "Would you rather we never fought again but also never had a truly deep conversation again, or kept both?" },
+  { cat: "wouldyou", text: "Would you rather I always picked the music in the car, or always picked the restaurant?" },
+  { cat: "wouldyou", text: "Would you rather have one do-over on a past argument, or one do-over on a missed opportunity?" },
+  { cat: "wouldyou", text: "Would you rather I got more sentimental with age, or funnier with age?" },
+  { cat: "wouldyou", text: "Would you rather we had a couple's theme song blast every time we walked into a room, or a personal catchphrase announced?" },
+  { cat: "wouldyou", text: "Would you rather relive our engagement exactly as it happened, or have a total do-over?" },
+  { cat: "wouldyou", text: "Would you rather I remembered every small thing you say, or you remembered every small thing I say?" },
+  { cat: "wouldyou", text: "Would you rather we always traveled somewhere new, or kept returning to the same favorite places?" },
+  { cat: "wouldyou", text: "Would you rather have a joint diary only we can read, or separate diaries neither of us can read?" },
+  { cat: "wouldyou", text: "Would you rather I got braver, or you got more relaxed?" },
+  { cat: "wouldyou", text: "Would you rather relive this exact bar crawl every year on this date, or never repeat a trip twice?" },
+
+  // DEEP (30)
+  { cat: "deep", text: "What's a fear you've let go of because of me?" },
+  { cat: "deep", text: "What's something you needed from a partner that you didn't know you needed until I gave it to you?" },
+  { cat: "deep", text: "What's a version of yourself you like better now than before we met?" },
+  { cat: "deep", text: "What's something I've taught you without realizing I was teaching it?" },
+  { cat: "deep", text: "What's a moment you felt most proud to be married to me?" },
+  { cat: "deep", text: "What's something you hope never changes about us, no matter how much time passes?" },
+  { cat: "deep", text: "What's a hard season we got through that you think made us stronger?" },
+  { cat: "deep", text: "What's something you wish I understood about you without having to explain it?" },
+  { cat: "deep", text: "What's a quiet, unglamorous moment between us that you treasure more than the big ones?" },
+  { cat: "deep", text: "What's something about getting older together that you're actually looking forward to?" },
+  { cat: "deep", text: "What's a way I've shown up for you that you've never fully told me how much it mattered?" },
+  { cat: "deep", text: "What's something you used to want out of life that's changed since being with me?" },
+  { cat: "deep", text: "What's a compliment about yourself you'd only really believe if it came from me?" },
+  { cat: "deep", text: "What's something you think we do better than most couples we know?" },
+  { cat: "deep", text: "What's a memory of us you'd want to relive if you could only pick one?" },
+  { cat: "deep", text: "What's something I do during hard times that makes you feel safest?" },
+  { cat: "deep", text: "What's a part of yourself you kept hidden early on that you feel fully comfortable showing me now?" },
+  { cat: "deep", text: "What's something about our life together that would surprise the version of you from ten years ago?" },
+  { cat: "deep", text: "What's a way you've seen me grow that I might not even notice in myself?" },
+  { cat: "deep", text: "What's something you're grateful I never gave up on, even when it might've been easier to?" },
+  { cat: "deep", text: "What's a value we both share that you think holds us together more than people realize?" },
+  { cat: "deep", text: "What's something about your future you feel more certain of because I'm in it?" },
+  { cat: "deep", text: "What's a way I make ordinary days feel less ordinary?" },
+  { cat: "deep", text: "What's something you'd want to tell our younger selves about how this would turn out?" },
+  { cat: "deep", text: "What's a strength of mine you didn't fully see until we'd been together a while?" },
+  { cat: "deep", text: "What's something about the way I handle stress that you've come to appreciate, even if it used to frustrate you?" },
+  { cat: "deep", text: "What's a moment you felt truly understood by me?" },
+  { cat: "deep", text: "What's something small I do consistently that you think keeps us close?" },
+  { cat: "deep", text: "What's a hope you have for us in the next five years that you haven't said out loud?" },
+  { cat: "deep", text: "What's something about tonight, specifically, that you'll want to remember a year from now?" },
+
+  // NOSTALGIA (25)
+  { cat: "nostalgia", text: "What's a toy or game you had a full-on obsession with that nobody else seemed to care about?" },
+  { cat: "nostalgia", text: "What's the first concert, show, or event you ever begged your parents to take you to?" },
+  { cat: "nostalgia", text: "What's a childhood friend you wonder about but haven't talked to in years?" },
+  { cat: "nostalgia", text: "What's a food from your childhood you'd eat again right now if it appeared in front of you?" },
+  { cat: "nostalgia", text: "What's a fashion choice from your teenage years you were way too confident about?" },
+  { cat: "nostalgia", text: "What's the first thing you remember saving up allowance money to buy?" },
+  { cat: "nostalgia", text: "What's a family tradition from growing up you wish we still did?" },
+  { cat: "nostalgia", text: "What's a video game or arcade game you were secretly really good at?" },
+  { cat: "nostalgia", text: "What's the wildest rumor that went around your school when you were a kid?" },
+  { cat: "nostalgia", text: "What's a toy you desperately wanted but never got?" },
+  { cat: "nostalgia", text: "What's a movie you watched so many times as a kid you can still quote it?" },
+  { cat: "nostalgia", text: "What's the first job you ever had, and what's the most vivid memory from it?" },
+  { cat: "nostalgia", text: "What's a place from your childhood that, if you went back today, would probably feel tiny?" },
+  { cat: "nostalgia", text: "What's a cartoon character you wanted to be as a kid?" },
+  { cat: "nostalgia", text: "What's something your parents said all the time that you catch yourself saying now?" },
+  { cat: "nostalgia", text: "What's the most trouble you ever got in as a kid, and was it worth it?" },
+  { cat: "nostalgia", text: "What's a toy from your childhood you'd love to track down in mint condition, cost aside?" },
+  { cat: "nostalgia", text: "What's a smell or song that instantly takes you back to being a kid?" },
+  { cat: "nostalgia", text: "What's something you were sure you'd be when you grew up that never happened?" },
+  { cat: "nostalgia", text: "What's the best birthday party you ever had as a kid?" },
+  { cat: "nostalgia", text: "What's a childhood pet you still think about?" },
+  { cat: "nostalgia", text: "What's a game or activity you and your siblings (or friends) invented that made no sense to anyone else?" },
+  { cat: "nostalgia", text: "What's something you collected as a kid, besides toys, that you were weirdly serious about?" },
+  { cat: "nostalgia", text: "What's a place you and your childhood friends considered \"yours\" — a fort, a spot, a hangout?" },
+  { cat: "nostalgia", text: "What's a piece of technology from your childhood you almost forget existed until someone mentions it?" },
+
+  // FINALE (10)
+  { cat: "finale", text: "What's the one dance move you're absolutely going to bust out before tonight's over?" },
+  { cat: "finale", text: "If tonight had a title like a movie, what would it be called?" },
+  { cat: "finale", text: "What's the best moment of today so far, no overthinking it?" },
+  { cat: "finale", text: "What's one thing you want to make sure we do before we call it a night?" },
+  { cat: "finale", text: "If we had to describe this whole trip in three words, what would they be?" },
+  { cat: "finale", text: "What song, if the band played it right now, would mean we HAVE to dance?" },
+  { cat: "finale", text: "What's something about tonight you didn't expect but are really glad happened?" },
+  { cat: "finale", text: "If we came back to this exact spot a year from now, what would you want to do differently?" },
+  { cat: "finale", text: "What's the toast you'd give right now if you had everyone's attention?" },
+  { cat: "finale", text: "Last one of the night — what are you most looking forward to about waking up next to me tomorrow?" },
+
+  /* ---- SECOND BATCH: 172 more questions + 3 new categories ---- */
+
+  // FUNNY (55 more)
+  { cat: "funny", text: "What's the most unhinged thing you've said to a customer service rep on my behalf?" },
+  { cat: "funny", text: "What's a food combination I love that you think is genuinely disturbing?" },
+  { cat: "funny", text: "What's the most competitive I get about a game that doesn't even matter?" },
+  { cat: "funny", text: "If I narrated my own life like a nature documentary, what would the narrator say right now?" },
+  { cat: "funny", text: "What's the worst impression I do of a celebrity, and do I know it's bad?" },
+  { cat: "funny", text: "What's a household chore I do so specifically wrong that you've given up correcting me?" },
+  { cat: "funny", text: "If you had to auction off one of my personality traits, which would go first and for how much?" },
+  { cat: "funny", text: "What's the most \"I regret asking\" answer I've ever given to a simple question?" },
+  { cat: "funny", text: "What's a text message from me you've screenshotted just because it was so unhinged?" },
+  { cat: "funny", text: "What's the pettiest way I've ever won an argument?" },
+  { cat: "funny", text: "If we had a family crest, what ridiculous motto would be on it?" },
+  { cat: "funny", text: "What's the most embarrassing thing you've caught me practicing in the mirror?" },
+  { cat: "funny", text: "What's a rule you've had to make specifically because of something I did?" },
+  { cat: "funny", text: "What's the worst singing performance you've ever witnessed from me?" },
+  { cat: "funny", text: "If I had a catchphrase printed on a t-shirt, what would it say?" },
+  { cat: "funny", text: "What's something I insisted was true that turned out to be completely made up in my head?" },
+  { cat: "funny", text: "What's the most dramatic I've ever been about being mildly inconvenienced?" },
+  { cat: "funny", text: "If you had to cast someone to play me in a movie about our life, who's the actor and why is it a weird choice?" },
+  { cat: "funny", text: "What's the strangest thing you've caught me doing when I thought no one was watching?" },
+  { cat: "funny", text: "What's a game or sport I'm weirdly, overly confident about despite being mediocre at it?" },
+  { cat: "funny", text: "If our life were narrated like a true crime podcast, what mundane thing would sound suspicious?" },
+  { cat: "funny", text: "What's the most \"dad joke\" or \"mom joke\" energy I bring, even if we don't have kids?" },
+  { cat: "funny", text: "What's a story about me you tell people that always gets a laugh, even though I don't love it?" },
+  { cat: "funny", text: "What's the weirdest thing that's ever ended up in my pockets that you found doing laundry?" },
+  { cat: "funny", text: "If I got arrested for something ridiculous, what's the most \"on brand\" crime it would be?" },
+  { cat: "funny", text: "What's the most chaotic energy I bring to grocery shopping?" },
+  { cat: "funny", text: "What's a phrase you've heard me say that made zero sense but somehow I fully committed to it?" },
+  { cat: "funny", text: "If we had to explain our relationship to aliens using only interpretive dance, how would it go?" },
+  { cat: "funny", text: "What's the fakest \"I'm fine\" I've ever given you, and did I fool you?" },
+  { cat: "funny", text: "What's the most ridiculous thing you've seen me do to win at something trivial?" },
+  { cat: "funny", text: "If I had a mascot that represented my personality, what animal would it be and why is it a little unflattering?" },
+  { cat: "funny", text: "What's a moment you had to physically walk away so you wouldn't laugh at me in public?" },
+  { cat: "funny", text: "What's the most \"main character walking away from an explosion\" moment I've had over something small?" },
+  { cat: "funny", text: "What's a food I claim to hate that you've caught me sneaking anyway?" },
+  { cat: "funny", text: "If I had my own late-night talk show, what would the opening monologue be about tonight?" },
+  { cat: "funny", text: "What's the worst direction I've ever confidently given while we were lost?" },
+  { cat: "funny", text: "What's a small thing that instantly puts me in a bad mood that you've learned to avoid?" },
+  { cat: "funny", text: "If you made a highlight reel of my most dramatic sighs, how long would it be?" },
+  { cat: "funny", text: "What's the most passive-aggressive note or comment I've ever left for you?" },
+  { cat: "funny", text: "What's a weirdly specific opinion I have about how something \"should\" be done?" },
+  { cat: "funny", text: "What's the funniest thing that's ever happened to us because I didn't read instructions?" },
+  { cat: "funny", text: "If I had a villain origin story, what small annoyance would trigger it?" },
+  { cat: "funny", text: "What's the most competitive I've gotten during a board game or card game night?" },
+  { cat: "funny", text: "What's a strange comfort item or habit I have that you find endearing but also a little weird?" },
+  { cat: "funny", text: "What's the most theatrical I've been about being sick with a minor cold?" },
+  { cat: "funny", text: "If you had to bet on which of us would survive longer in a horror movie, who wins and why?" },
+  { cat: "funny", text: "What's the most \"I can't believe you just said that in public\" moment I've given you?" },
+  { cat: "funny", text: "What's a task I insist on doing myself even though I'm objectively bad at it?" },
+  { cat: "funny", text: "If our pets could talk for one day, what's the first complaint they'd file about me?" },
+  { cat: "funny", text: "What's the most ridiculous thing you've caught me Googling?" },
+  { cat: "funny", text: "What's a story from before we met that, now that you know me, makes total sense?" },
+  { cat: "funny", text: "If I had to give a TED talk on something I know nothing about, what topic would I still confidently pick?" },
+  { cat: "funny", text: "What's the loudest I've ever reacted to something that turned out to be nothing?" },
+  { cat: "funny", text: "What's the most ridiculous nickname a stranger could plausibly give me after five minutes of talking to me?" },
+  { cat: "funny", text: "What's a weirdly specific hill you didn't know I'd die on until it came up?" },
+
+  // WOULD YOU RATHER (40 more)
+  { cat: "wouldyou", text: "Would you rather have to narrate our entire day out loud, or have me do it?" },
+  { cat: "wouldyou", text: "Would you rather relive our first kiss, or skip ahead to see our next big milestone?" },
+  { cat: "wouldyou", text: "Would you rather I got dramatically better at surprises, or dramatically better at remembering small requests?" },
+  { cat: "wouldyou", text: "Would you rather we could only communicate through impressions of other people for a day, or through interpretive dance?" },
+  { cat: "wouldyou", text: "Would you rather have a rewind on tonight specifically, or a fast-forward to see how the whole trip ends?" },
+  { cat: "wouldyou", text: "Would you rather I always won arguments fairly, or you always won them but felt slightly guilty?" },
+  { cat: "wouldyou", text: "Would you rather we swapped which one of us is \"the planner\" for a year?" },
+  { cat: "wouldyou", text: "Would you rather relive the exact moment you knew you wanted to marry me, or skip straight to our proposal again?" },
+  { cat: "wouldyou", text: "Would you rather I got more spontaneous, or you got more spontaneous?" },
+  { cat: "wouldyou", text: "Would you rather have unlimited do-overs on bad days, or unlimited extensions on great ones?" },
+  { cat: "wouldyou", text: "Would you rather we had to slow dance every time we disagreed, or high-five every time we agreed?" },
+  { cat: "wouldyou", text: "Would you rather I always noticed when you changed something small, or you always noticed when I did?" },
+  { cat: "wouldyou", text: "Would you rather relive our wedding reception exactly, or throw an entirely new one tonight, right here?" },
+  { cat: "wouldyou", text: "Would you rather I got louder when excited, or quieter when excited?" },
+  { cat: "wouldyou", text: "Would you rather we had one shared playlist for life, or completely separate music tastes forever?" },
+  { cat: "wouldyou", text: "Would you rather have a couple's superpower that only works when we're together, or separate solo powers?" },
+  { cat: "wouldyou", text: "Would you rather I remembered every anniversary detail perfectly, or every small thing you mention once in passing?" },
+  { cat: "wouldyou", text: "Would you rather relive this exact vacation every year, or never repeat a destination twice for the rest of our lives?" },
+  { cat: "wouldyou", text: "Would you rather I got better at cooking, or you got better at cooking, if only one of us could improve?" },
+  { cat: "wouldyou", text: "Would you rather have one guaranteed perfect day a year, or slightly-better-than-average days all year round?" },
+  { cat: "wouldyou", text: "Would you rather we had to give a toast at every meal, or a dramatic monologue before every argument?" },
+  { cat: "wouldyou", text: "Would you rather I got more sentimental about small things, or more laid-back about big things?" },
+  { cat: "wouldyou", text: "Would you rather relive the night we got engaged, or fast-forward to renewing our vows someday?" },
+  { cat: "wouldyou", text: "Would you rather I always drove, or you always drove, for the rest of our lives?" },
+  { cat: "wouldyou", text: "Would you rather we had matching couple outfits every single time we went out, or never coordinated at all?" },
+  { cat: "wouldyou", text: "Would you rather have a joint calendar that's brutally honest about our schedules, or keep the mild chaos we already have?" },
+  { cat: "wouldyou", text: "Would you rather I got better at small talk, or you got better at ending conversations gracefully?" },
+  { cat: "wouldyou", text: "Would you rather relive a random Tuesday from early in our relationship, or a random Tuesday from ten years from now?" },
+  { cat: "wouldyou", text: "Would you rather I always remembered your coffee order exactly, or you always remembered mine?" },
+  { cat: "wouldyou", text: "Would you rather have one more decade together at double speed, or the normal pace but no guarantees?" },
+  { cat: "wouldyou", text: "Would you rather I got braver about trying new food, or you got braver about trying new experiences?" },
+  { cat: "wouldyou", text: "Would you rather we always made up with a joke, or always made up with a long conversation?" },
+  { cat: "wouldyou", text: "Would you rather relive tonight from my perspective for five minutes, or have me relive it from yours?" },
+  { cat: "wouldyou", text: "Would you rather I got more organized, or you got more relaxed about mess?" },
+  { cat: "wouldyou", text: "Would you rather have a standing weekly date night forever, or spontaneous date nights that only happen a few times a year but are unforgettable?" },
+  { cat: "wouldyou", text: "Would you rather I finally learned to dance properly, or you learned to enjoy my terrible dancing forever?" },
+  { cat: "wouldyou", text: "Would you rather relive our worst fight to actually resolve it better, or leave it exactly as it happened?" },
+  { cat: "wouldyou", text: "Would you rather I got more talkative in the mornings, or you got more talkative at night?" },
+  { cat: "wouldyou", text: "Would you rather have unlimited good luck for us as a couple, or unlimited good luck just for you individually?" },
+  { cat: "wouldyou", text: "Would you rather relive this exact bar crawl next year down to the smallest detail, or never repeat a single stop?" },
+
+  // THIS OR THAT (30, new category — quick rapid-fire picks)
+  { cat: "thisorthat", text: "Morning person or night owl — which one am I, really?" },
+  { cat: "thisorthat", text: "Beach trip or mountain trip?" },
+  { cat: "thisorthat", text: "Sweet or savory breakfast?" },
+  { cat: "thisorthat", text: "Window seat or aisle seat?" },
+  { cat: "thisorthat", text: "Text message or phone call, for something important?" },
+  { cat: "thisorthat", text: "Plan every detail or wing it completely?" },
+  { cat: "thisorthat", text: "Cozy night in or spontaneous night out?" },
+  { cat: "thisorthat", text: "Book or movie adaptation?" },
+  { cat: "thisorthat", text: "Coffee or tea, if you had to pick one forever?" },
+  { cat: "thisorthat", text: "Big loud party or small quiet gathering?" },
+  { cat: "thisorthat", text: "Road trip or flight, for a long-distance trip?" },
+  { cat: "thisorthat", text: "Save it for later or eat dessert first?" },
+  { cat: "thisorthat", text: "New restaurant or reliable favorite?" },
+  { cat: "thisorthat", text: "Early arrival or fashionably late?" },
+  { cat: "thisorthat", text: "Karaoke or trivia night?" },
+  { cat: "thisorthat", text: "Hot weather or cold weather, honestly?" },
+  { cat: "thisorthat", text: "Give advice or just listen, when a friend vents?" },
+  { cat: "thisorthat", text: "City vacation or nature vacation?" },
+  { cat: "thisorthat", text: "Splurge on the trip or save and stay budget-conscious?" },
+  { cat: "thisorthat", text: "Dance floor or a quiet corner table?" },
+  { cat: "thisorthat", text: "Surprise party or a party you get to help plan?" },
+  { cat: "thisorthat", text: "Comedy or drama, for a movie night?" },
+  { cat: "thisorthat", text: "Cook at home or order in, on a lazy night?" },
+  { cat: "thisorthat", text: "Window down and music loud, or quiet and windows up?" },
+  { cat: "thisorthat", text: "Deep conversation or lighthearted banter, right now?" },
+  { cat: "thisorthat", text: "Ask for directions or figure it out yourselves?" },
+  { cat: "thisorthat", text: "New hobby together or separate hobbies you each love?" },
+  { cat: "thisorthat", text: "Bold flavor or something familiar and comforting, ordering tonight?" },
+  { cat: "thisorthat", text: "Take the photo or be in the photo?" },
+  { cat: "thisorthat", text: "One more drink or call it here?" },
+
+  // HOT TAKES (20, new category — playful debate starters)
+  { cat: "hottakes", text: "Hot take: is a hot dog a sandwich? Defend your answer." },
+  { cat: "hottakes", text: "What's a popular vacation spot you think is honestly overrated?" },
+  { cat: "hottakes", text: "What's a food everyone loves that you secretly think is mediocre?" },
+  { cat: "hottakes", text: "What's a widely loved movie you think is actually just okay?" },
+  { cat: "hottakes", text: "Is cereal a soup? Make your case." },
+  { cat: "hottakes", text: "What's a chore that's actually not that bad and everyone overreacts about?" },
+  { cat: "hottakes", text: "What's a \"classic\" date night activity you think is kind of overrated?" },
+  { cat: "hottakes", text: "What's an unpopular opinion you have about how people should behave at bars?" },
+  { cat: "hottakes", text: "Is a taco a sandwich? Same rules, new food." },
+  { cat: "hottakes", text: "What's a genre of music you think gets unfairly mocked?" },
+  { cat: "hottakes", text: "What's a home decor trend you secretly can't stand?" },
+  { cat: "hottakes", text: "What's a \"treat yourself\" purchase people make that you think is a waste of money?" },
+  { cat: "hottakes", text: "What's a beloved local restaurant you think is honestly just okay?" },
+  { cat: "hottakes", text: "What's a common wedding tradition you think we could've skipped?" },
+  { cat: "hottakes", text: "What's an app everyone loves that you think is actually kind of annoying?" },
+  { cat: "hottakes", text: "What's a holiday you think is overhyped?" },
+  { cat: "hottakes", text: "What's a fashion trend from any era you think deserves way more credit?" },
+  { cat: "hottakes", text: "What's a sport you think is more entertaining than people give it credit for?" },
+  { cat: "hottakes", text: "What's something everyone insists you need for a good vacation that you think is unnecessary?" },
+  { cat: "hottakes", text: "What's a controversial opinion you have about how tipping should work?" },
+
+  // GUESS ME (15, new category — prediction/guessing games, meant to be answered on the spot together)
+  { cat: "guessme", text: "Guess what I'm going to order at the next stop before I say it." },
+  { cat: "guessme", text: "Guess which stop tonight I'll say was my favorite, before we get home." },
+  { cat: "guessme", text: "Guess what song I'm hoping the band plays tonight." },
+  { cat: "guessme", text: "Guess what I'll be complaining about tomorrow morning." },
+  { cat: "guessme", text: "Guess the first thing I'll say when we walk into the next bar." },
+  { cat: "guessme", text: "Guess how many photos I've taken tonight without you noticing." },
+  { cat: "guessme", text: "Guess what I'm thinking about right now, no hints." },
+  { cat: "guessme", text: "Guess which vintage toy I'd be most excited to find tomorrow." },
+  { cat: "guessme", text: "Guess what time I actually want to head back to the hotel tonight, versus what I'll say out loud." },
+  { cat: "guessme", text: "Guess my honest rating of tonight so far, out of ten." },
+  { cat: "guessme", text: "Guess what I'll bring up first when someone asks how the trip went." },
+  { cat: "guessme", text: "Guess which bar tonight I'll want to come back to on a future trip." },
+  { cat: "guessme", text: "Guess what I'm most looking forward to about tomorrow." },
+  { cat: "guessme", text: "Guess the one thing I'd change about tonight if I could." },
+  { cat: "guessme", text: "Guess what I'll order for breakfast tomorrow before I even see a menu." },
+
+  // DEEP (6 more)
+  { cat: "deep", text: "What's something about tonight that reminds you why you married me?" },
+  { cat: "deep", text: "What's a way you've felt closest to me on a trip like this?" },
+  { cat: "deep", text: "What's something you've never had to worry about with me that you know some people worry about in their relationships?" },
+  { cat: "deep", text: "What's a version of \"us\" in the future you're excited to grow into?" },
+  { cat: "deep", text: "What's something about the way we travel together that you think says a lot about our marriage?" },
+  { cat: "deep", text: "What's a quiet thank-you you've never said out loud that you'd want me to hear tonight?" },
+
+  // NOSTALGIA (4 more)
+  { cat: "nostalgia", text: "What's a toy line or franchise you followed so closely as a kid you probably knew more than the people making it?" },
+  { cat: "nostalgia", text: "What's the first big purchase you made with your own money, and do you still have it?" },
+  { cat: "nostalgia", text: "What's a childhood memory involving a bar, restaurant, or hangout spot that's stuck with you?" },
+  { cat: "nostalgia", text: "What's something you used to think was \"so grown-up\" as a kid that you now realize was pretty mundane?" },
+
+  // FINALE (2 more)
+  { cat: "finale", text: "If tonight ended right now, what would you want the last thing said between us to be?" },
+  { cat: "finale", text: "What's one word that sums up how tonight felt?" },
+
+  /* ---- THIRD BATCH: 400 more questions (50 per category), generalized for any night out ---- */
+
+  // DEEP (50)
+  { cat: "deep", text: "What's a promise we made early on that you think we've actually kept?" },
+  { cat: "deep", text: "What's something about love you understand now that you didn't in your twenties?" },
+  { cat: "deep", text: "What's a way I've become more myself since being with you?" },
+  { cat: "deep", text: "What's something you'd want people to know about our relationship that isn't obvious from the outside?" },
+  { cat: "deep", text: "What's a sacrifice one of us made that you don't think gets talked about enough?" },
+  { cat: "deep", text: "What's something about your own childhood you've worked hard not to repeat with me?" },
+  { cat: "deep", text: "What's a moment you felt most yourself around me?" },
+  { cat: "deep", text: "What's something you're still learning about how to love well?" },
+  { cat: "deep", text: "What's a fear about the future that feels smaller because I'm there with you?" },
+  { cat: "deep", text: "What's a way we handle conflict now that's different from how we used to?" },
+  { cat: "deep", text: "What's something I do without thinking that actually means a lot to you?" },
+  { cat: "deep", text: "What's a belief about relationships you had before us that turned out to be wrong?" },
+  { cat: "deep", text: "What's something about getting older with someone that no one warns you about?" },
+  { cat: "deep", text: "What's a time you felt like we were really a team, not just two people?" },
+  { cat: "deep", text: "What's something you've forgiven me for that you don't bring up anymore?" },
+  { cat: "deep", text: "What's a quality of mine you hope rubs off on you more over time?" },
+  { cat: "deep", text: "What's something about us that you think would surprise people who only know us casually?" },
+  { cat: "deep", text: "What's a way you've had to be brave for our relationship?" },
+  { cat: "deep", text: "What's something small that always resets your mood, no matter how bad the day was?" },
+  { cat: "deep", text: "What's a version of the future you're both excited about and a little nervous for?" },
+  { cat: "deep", text: "What's something you've never had to explain to me because I already understood it?" },
+  { cat: "deep", text: "What's a moment of grief or hardship where I showed up in a way you'll never forget?" },
+  { cat: "deep", text: "What's something about your work or purpose that I've helped you see differently?" },
+  { cat: "deep", text: "What's a habit of mine that used to bother you but now you'd miss if it disappeared?" },
+  { cat: "deep", text: "What's something about the way we argue that you're actually proud of?" },
+  { cat: "deep", text: "What's a risk we took together that you're glad we didn't overthink?" },
+  { cat: "deep", text: "What's something you know about yourself now only because you had to explain it to me once?" },
+  { cat: "deep", text: "What's a way our relationship has made you kinder to other people, not just to each other?" },
+  { cat: "deep", text: "What's something you hope I never stop doing, even fifty years from now?" },
+  { cat: "deep", text: "What's a conversation we had early on that ended up shaping a lot of what came after?" },
+  { cat: "deep", text: "What's something about trust that you had to relearn with me?" },
+  { cat: "deep", text: "What's a way you think we balance each other out that isn't the obvious opposites-attract answer?" },
+  { cat: "deep", text: "What's something you're more patient about now than you used to be?" },
+  { cat: "deep", text: "What's a moment you felt proud of how I handled something difficult?" },
+  { cat: "deep", text: "What's something about aging you're less afraid of because we're facing it together?" },
+  { cat: "deep", text: "What's a way you show love that you don't think I always recognize?" },
+  { cat: "deep", text: "What's something about our early relationship you wish you could tell your past self not to worry about?" },
+  { cat: "deep", text: "What's a strength you didn't know you had until our relationship required it?" },
+  { cat: "deep", text: "What's something you've stopped needing external validation for, because you have mine?" },
+  { cat: "deep", text: "What's a way we've grown apart and back together again over the years?" },
+  { cat: "deep", text: "What's something about tonight, even something small, that you'll think about later?" },
+  { cat: "deep", text: "What's a moment you knew this relationship was different from anything before it?" },
+  { cat: "deep", text: "What's something you've never had to fake with me?" },
+  { cat: "deep", text: "What's a lesson about patience you've learned specifically from loving me?" },
+  { cat: "deep", text: "What's something you think we do that most couples give up on too early?" },
+  { cat: "deep", text: "What's a way you've become more forgiving of yourself because of how I see you?" },
+  { cat: "deep", text: "What's something about home that changed once it meant \"wherever you are\"?" },
+  { cat: "deep", text: "What's a hard truth I've told you that you're actually grateful for now?" },
+  { cat: "deep", text: "What's something you hope we get to say to each other on our last night together, decades from now?" },
+  { cat: "deep", text: "What's a quiet kind of happiness you've found with me that's different from excitement?" },
+
+  // FUNNY (50)
+  { cat: "funny", text: "What's the worst outfit I've ever been talked into wearing?" },
+  { cat: "funny", text: "What's a task I claim I'm about to do that's been \"about to happen\" for months?" },
+  { cat: "funny", text: "If I had to survive a week using only my most annoying trait as a weapon, would I make it?" },
+  { cat: "funny", text: "What's the most dramatic way I've reacted to losing a game we were playing for fun?" },
+  { cat: "funny", text: "What's a food order I've made that confused a server?" },
+  { cat: "funny", text: "What's the weirdest thing you've heard me mutter half-asleep?" },
+  { cat: "funny", text: "If I were a kitchen appliance, which one would I be and why is it a little insulting?" },
+  { cat: "funny", text: "What's a story about me that gets more ridiculous every time your family retells it?" },
+  { cat: "funny", text: "What's the most \"I've made a huge mistake\" face I've ever made in public?" },
+  { cat: "funny", text: "If I had a personal theme song that played every time I entered a room, what genre would it be?" },
+  { cat: "funny", text: "What's the pettiest thing I've ever kept score of?" },
+  { cat: "funny", text: "What's a rule of etiquette I confidently ignore without realizing it?" },
+  { cat: "funny", text: "If I ran a business, what's the most chaotic version of that business I'd somehow make work?" },
+  { cat: "funny", text: "What's the loudest I've ever laughed at my own joke before anyone else got it?" },
+  { cat: "funny", text: "What's the most \"I'm not mad, I'm just disappointed\" tone I've ever used on you?" },
+  { cat: "funny", text: "If you had to write my horoscope based only on how I acted this week, what would it say?" },
+  { cat: "funny", text: "What's a weirdly specific thing I refuse to do a certain way, no exceptions?" },
+  { cat: "funny", text: "What's the most competitive I've been over something that had zero stakes?" },
+  { cat: "funny", text: "If I had to give an acceptance speech for \"most likely to overreact,\" what would I say?" },
+  { cat: "funny", text: "What's the worst thing I've ever said out loud thinking it was just in my head?" },
+  { cat: "funny", text: "What's a strange superstition or ritual I have that you've just learned to accept?" },
+  { cat: "funny", text: "If aliens studied us for one evening, what would confuse them most about how I act?" },
+  { cat: "funny", text: "What's the most \"I regret nothing\" moment I've had after doing something objectively embarrassing?" },
+  { cat: "funny", text: "What's a snack combination of mine you've silently judged?" },
+  { cat: "funny", text: "If I got my own action figure, what accessories would it come with?" },
+  { cat: "funny", text: "What's the most theatrical exit I've made from an argument that wasn't even that serious?" },
+  { cat: "funny", text: "What's a phrase I say with total confidence that isn't actually a real saying?" },
+  { cat: "funny", text: "What's the weirdest thing I've ever negotiated hard for, like it was a business deal?" },
+  { cat: "funny", text: "If I had a walk-up song for entering any room, what would it be and why does it not match my personality at all?" },
+  { cat: "funny", text: "What's a time I was 100% certain I was right and was spectacularly wrong?" },
+  { cat: "funny", text: "What's the most chaotic thing I've done trying to prove a point during an argument?" },
+  { cat: "funny", text: "What's a strange thing I do that you've caught yourself doing too, without noticing?" },
+  { cat: "funny", text: "If I had to be roasted by a comedian for five minutes, what's their easiest material?" },
+  { cat: "funny", text: "What's the most \"you've got to be kidding me\" thing I've done while driving?" },
+  { cat: "funny", text: "What's a food I insist I invented that clearly already existed?" },
+  { cat: "funny", text: "What's the most competitive I've gotten over a game meant for children?" },
+  { cat: "funny", text: "If we did a couples' escape room, what's the exact way I'd get us stuck?" },
+  { cat: "funny", text: "What's a weirdly specific opinion I have about how a sandwich should be made?" },
+  { cat: "funny", text: "What's the most drama I've caused over losing the TV remote?" },
+  { cat: "funny", text: "What's a nickname I've given an inanimate object in our house?" },
+  { cat: "funny", text: "If I had to improvise a excuse on the spot for being late, what's my go-to move?" },
+  { cat: "funny", text: "What's the most \"main character\" thing I've done at a grocery store?" },
+  { cat: "funny", text: "What's a weirdly specific skill I brag about that no one's ever actually seen me use?" },
+  { cat: "funny", text: "What's the most dramatic sigh I've ever let out over something completely minor?" },
+  { cat: "funny", text: "If I had to defend a ridiculous opinion in a courtroom, what opinion would it be?" },
+  { cat: "funny", text: "What's the pettiest text I've ever sent you?" },
+  { cat: "funny", text: "What's a story from tonight already that's going to become \"a whole thing\" we retell later?" },
+  { cat: "funny", text: "What's the most confidently wrong direction I've ever given while we were on foot?" },
+  { cat: "funny", text: "If I had my own catchphrase merch line, what would the bestseller be?" },
+  { cat: "funny", text: "What's the most ridiculous thing you've watched me commit to just because I said I would?" },
+
+  // NOSTALGIA (50)
+  { cat: "nostalgia", text: "What's a toy or game that, if someone handed it to you right now, would instantly transport you back to being ten years old?" },
+  { cat: "nostalgia", text: "What's the first record, tape, or CD you remember owning?" },
+  { cat: "nostalgia", text: "What's a family road trip from childhood you still think about?" },
+  { cat: "nostalgia", text: "What's a teacher who had a bigger impact on you than they probably knew?" },
+  { cat: "nostalgia", text: "What's the first \"grown-up\" thing you remember doing on your own?" },
+  { cat: "nostalgia", text: "What's a game you and your friends played that you're not sure anyone outside your neighborhood even knew existed?" },
+  { cat: "nostalgia", text: "What's a childhood bedroom detail you can still picture perfectly?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling truly independent?" },
+  { cat: "nostalgia", text: "What's a family recipe from your childhood you wish you'd learned to make properly?" },
+  { cat: "nostalgia", text: "What's a toy you fought hardest with a sibling or friend over?" },
+  { cat: "nostalgia", text: "What's the wildest thing you got away with as a teenager that your parents still don't know about?" },
+  { cat: "nostalgia", text: "What's a place you used to go as a kid that doesn't exist anymore?" },
+  { cat: "nostalgia", text: "What's the first time you remember genuinely surprising your parents?" },
+  { cat: "nostalgia", text: "What's a piece of childhood advice that turned out to be completely wrong?" },
+  { cat: "nostalgia", text: "What's a toy you still feel a pang of nostalgia for whenever you see one online?" },
+  { cat: "nostalgia", text: "What's the first big argument you remember having with a friend as a kid, and how did it end?" },
+  { cat: "nostalgia", text: "What's a smell that instantly brings back a specific childhood memory?" },
+  { cat: "nostalgia", text: "What's the first time you remember music really moving you emotionally?" },
+  { cat: "nostalgia", text: "What's a childhood hiding spot you had that felt like your own secret world?" },
+  { cat: "nostalgia", text: "What's a toy or collection you regret getting rid of?" },
+  { cat: "nostalgia", text: "What's the most memorable birthday gift you ever received as a kid?" },
+  { cat: "nostalgia", text: "What's a rule your household had growing up that you thought was normal until you learned other families didn't have it?" },
+  { cat: "nostalgia", text: "What's a game show, TV show, or movie you were obsessed with that almost no one remembers now?" },
+  { cat: "nostalgia", text: "What's the first heartbreak, even a small one, that you remember feeling as a kid or teenager?" },
+  { cat: "nostalgia", text: "What's a costume you wore for Halloween that you were way too proud of?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling truly proud of something you made or did?" },
+  { cat: "nostalgia", text: "What's a childhood friend group nickname or inside joke you still remember?" },
+  { cat: "nostalgia", text: "What's a toy that broke and devastated you as a kid?" },
+  { cat: "nostalgia", text: "What's the first concert or live show you remember attending, even a small local one?" },
+  { cat: "nostalgia", text: "What's a childhood fear you had that seems ridiculous now?" },
+  { cat: "nostalgia", text: "What's a sport or activity you were forced into as a kid that you ended up loving?" },
+  { cat: "nostalgia", text: "What's the first time you remember genuinely disagreeing with your parents about something important?" },
+  { cat: "nostalgia", text: "What's a toy commercial jingle you can still sing from memory?" },
+  { cat: "nostalgia", text: "What's a family gathering tradition from childhood you wish still happened?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling like an adult was actually listening to you?" },
+  { cat: "nostalgia", text: "What's a childhood \"best day ever\" that you still measure other great days against?" },
+  { cat: "nostalgia", text: "What's a toy or gadget you desperately wanted that turned out to be a huge disappointment once you got it?" },
+  { cat: "nostalgia", text: "What's the first time you remember standing up for someone else as a kid?" },
+  { cat: "nostalgia", text: "What's a childhood nickname you had, and who's the only person who still uses it?" },
+  { cat: "nostalgia", text: "What's the most \"of its era\" thing you owned as a kid — something that instantly dates you?" },
+  { cat: "nostalgia", text: "What's a place your family used to vacation that you'd love to go back to now?" },
+  { cat: "nostalgia", text: "What's a childhood chore you actually didn't mind doing?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling nervous before something that turned out great?" },
+  { cat: "nostalgia", text: "What's a toy you built or made yourself as a kid that you were unreasonably proud of?" },
+  { cat: "nostalgia", text: "What's a childhood friend's house that felt like a second home to you?" },
+  { cat: "nostalgia", text: "What's the first time a piece of media (a book, show, or movie) genuinely scared you?" },
+  { cat: "nostalgia", text: "What's a game or toy you were sure would still be around forever, and it just quietly disappeared?" },
+  { cat: "nostalgia", text: "What's a childhood dream job that you're now kind of glad you didn't pursue?" },
+  { cat: "nostalgia", text: "What's the first time you remember music being playing during a moment you still remember vividly?" },
+  { cat: "nostalgia", text: "What's a small object from childhood you still own, even if it's packed away somewhere?" },
+
+  // WOULD YOU RATHER (50)
+  { cat: "wouldyou", text: "Would you rather we only ever vacationed somewhere new, or had one favorite place we returned to every year?" },
+  { cat: "wouldyou", text: "Would you rather I got funnier with age, or wiser with age, if you had to pick just one?" },
+  { cat: "wouldyou", text: "Would you rather relive a random great memory on demand, or let new ones happen naturally without ever repeating?" },
+  { cat: "wouldyou", text: "Would you rather I always initiated date nights, or you always did?" },
+  { cat: "wouldyou", text: "Would you rather have unlimited energy for adventures but less time to rest, or plenty of rest but fewer adventures?" },
+  { cat: "wouldyou", text: "Would you rather I got better at apologizing quickly, or you got better at accepting apologies quickly?" },
+  { cat: "wouldyou", text: "Would you rather we had a signature drink as a couple that followed us everywhere, or always tried something new?" },
+  { cat: "wouldyou", text: "Would you rather I remembered every inside joke we've ever made, or you did?" },
+  { cat: "wouldyou", text: "Would you rather relive the exact moment we met, or the moment you knew this was serious?" },
+  { cat: "wouldyou", text: "Would you rather I got more confident in social settings, or you got more comfortable being the center of attention?" },
+  { cat: "wouldyou", text: "Would you rather have one uninterrupted week with nothing to do but be together, or several scattered great days throughout the year?" },
+  { cat: "wouldyou", text: "Would you rather we always celebrated milestones big, or kept them small and private?" },
+  { cat: "wouldyou", text: "Would you rather I got better at small gestures, or bigger at grand gestures?" },
+  { cat: "wouldyou", text: "Would you rather relive our best fight-then-makeup moment, or skip straight to a future one we haven't had yet?" },
+  { cat: "wouldyou", text: "Would you rather I always noticed when something was wrong before you said anything, or you always did for me?" },
+  { cat: "wouldyou", text: "Would you rather have matching taste in absolutely everything, or keep some things completely different?" },
+  { cat: "wouldyou", text: "Would you rather we made all our big decisions fast, or took our time on everything?" },
+  { cat: "wouldyou", text: "Would you rather I got better at compromising, or you got better at saying what you actually want?" },
+  { cat: "wouldyou", text: "Would you rather relive the version of tonight we're having, or find out what an alternate version could've looked like?" },
+  { cat: "wouldyou", text: "Would you rather I always remembered to ask about your day first, or you always remembered to ask about mine?" },
+  { cat: "wouldyou", text: "Would you rather have one big trip a year, or lots of small weekend getaways?" },
+  { cat: "wouldyou", text: "Would you rather I got more comfortable with change, or you got more comfortable with routine?" },
+  { cat: "wouldyou", text: "Would you rather we always agreed on where to eat, or always had a fun little debate about it?" },
+  { cat: "wouldyou", text: "Would you rather I got better at reading your mood, or you got better at telling me directly?" },
+  { cat: "wouldyou", text: "Would you rather have a couple's motto everyone associates with us, or stay a little mysterious to outsiders?" },
+  { cat: "wouldyou", text: "Would you rather relive our very first argument to handle it better, or leave it exactly as it was?" },
+  { cat: "wouldyou", text: "Would you rather I got better at planning surprises, or you got better at pretending to be surprised?" },
+  { cat: "wouldyou", text: "Would you rather we always had a plan for date night, or always decided in the moment?" },
+  { cat: "wouldyou", text: "Would you rather I got braver about big life changes, or more content with where we already are?" },
+  { cat: "wouldyou", text: "Would you rather relive our favorite trip together exactly as it happened, or take a brand new one we've never done?" },
+  { cat: "wouldyou", text: "Would you rather I always laughed at your jokes, even the bad ones, or always told you honestly when one didn't land?" },
+  { cat: "wouldyou", text: "Would you rather we had one shared bucket list, or two separate ones we help each other with?" },
+  { cat: "wouldyou", text: "Would you rather I got more affectionate in public, or you did?" },
+  { cat: "wouldyou", text: "Would you rather relive the best birthday you've ever given me, or the best one I've ever given you?" },
+  { cat: "wouldyou", text: "Would you rather I got calmer under pressure, or you got more decisive under pressure?" },
+  { cat: "wouldyou", text: "Would you rather we always had a home base city, or moved somewhere new every few years?" },
+  { cat: "wouldyou", text: "Would you rather I got more comfortable asking for help, or you got more comfortable offering it unprompted?" },
+  { cat: "wouldyou", text: "Would you rather relive the night of our first real \"I love you,\" or skip ahead to hear it said in some future moment?" },
+  { cat: "wouldyou", text: "Would you rather I got more spontaneous with small daily things, or bigger life choices?" },
+  { cat: "wouldyou", text: "Would you rather we had a tradition that was just ours, unknown to anyone else, or one we shared openly with friends and family?" },
+  { cat: "wouldyou", text: "Would you rather I got better at listening without trying to fix things, or you got more comfortable just venting?" },
+  { cat: "wouldyou", text: "Would you rather have a couple's playlist that grew every year, or a single perfect song that's always \"ours\"?" },
+  { cat: "wouldyou", text: "Would you rather I got more curious about your hobbies, or you got more curious about mine?" },
+  { cat: "wouldyou", text: "Would you rather relive our proposal exactly as it happened, or find out how it could've gone differently?" },
+  { cat: "wouldyou", text: "Would you rather I got more comfortable being wrong in an argument, or you got quicker to move past being right?" },
+  { cat: "wouldyou", text: "Would you rather we always traveled with an itinerary, or always left it completely open?" },
+  { cat: "wouldyou", text: "Would you rather I got louder about celebrating your wins, or you got louder about celebrating mine?" },
+  { cat: "wouldyou", text: "Would you rather relive this exact night out again someday, or always chase something new instead?" },
+  { cat: "wouldyou", text: "Would you rather I got better at slowing down, or you got better at speeding up, when we're out of sync?" },
+  { cat: "wouldyou", text: "Would you rather have one guaranteed do-over of any night in our relationship, or the guarantee that tonight becomes a great memory exactly as it is?" },
+
+  // THIS OR THAT (50)
+  { cat: "thisorthat", text: "Salty or sweet, as a snack craving?" },
+  { cat: "thisorthat", text: "Live music or DJ?" },
+  { cat: "thisorthat", text: "Wine or cocktails, most nights?" },
+  { cat: "thisorthat", text: "Adventure sport or spa day?" },
+  { cat: "thisorthat", text: "Group hangout or one-on-one time?" },
+  { cat: "thisorthat", text: "Weekend trip or staycation?" },
+  { cat: "thisorthat", text: "Museum or amusement park?" },
+  { cat: "thisorthat", text: "Take the scenic route or the fastest route?" },
+  { cat: "thisorthat", text: "Trivia night or game night at home?" },
+  { cat: "thisorthat", text: "Text back immediately or take your time replying?" },
+  { cat: "thisorthat", text: "Splurge on the experience or the souvenir?" },
+  { cat: "thisorthat", text: "Sunrise or sunset?" },
+  { cat: "thisorthat", text: "Big fancy dinner or several small casual stops?" },
+  { cat: "thisorthat", text: "Talk it out immediately or take space first?" },
+  { cat: "thisorthat", text: "New playlist or an old favorite album?" },
+  { cat: "thisorthat", text: "Try the weird menu item or order the reliable classic?" },
+  { cat: "thisorthat", text: "Window shopping or actually buying something?" },
+  { cat: "thisorthat", text: "Late checkout or early start to the day?" },
+  { cat: "thisorthat", text: "Ask a stranger for a photo of us, or settle for a selfie?" },
+  { cat: "thisorthat", text: "Loud and crowded, or quiet and intimate, for tonight?" },
+  { cat: "thisorthat", text: "Order for the table or everyone picks their own?" },
+  { cat: "thisorthat", text: "Take the stairs or wait for the elevator?" },
+  { cat: "thisorthat", text: "Plan the whole trip in advance or leave big gaps to improvise?" },
+  { cat: "thisorthat", text: "Comfortable shoes or the good-looking ones?" },
+  { cat: "thisorthat", text: "Stay out till close or head back early?" },
+  { cat: "thisorthat", text: "Rooftop bar or basement speakeasy vibe?" },
+  { cat: "thisorthat", text: "Dress up for tonight or keep it casual?" },
+  { cat: "thisorthat", text: "First one on the dance floor or last one to join in?" },
+  { cat: "thisorthat", text: "Split the bill evenly or figure out exactly who owes what?" },
+  { cat: "thisorthat", text: "Try a new bar every time or keep going back to favorites?" },
+  { cat: "thisorthat", text: "Talk to strangers tonight or keep it just the two of us?" },
+  { cat: "thisorthat", text: "Order dessert or skip it?" },
+  { cat: "thisorthat", text: "Take the photo for the memory or just live in the moment?" },
+  { cat: "thisorthat", text: "Loud laugh or quiet chuckle — which one's more you?" },
+  { cat: "thisorthat", text: "Show up right on time or a little fashionably late?" },
+  { cat: "thisorthat", text: "Recommend this spot to friends or keep it your little secret?" },
+  { cat: "thisorthat", text: "Slow dance or upbeat dancing?" },
+  { cat: "thisorthat", text: "One drink you really love or trying something totally new?" },
+  { cat: "thisorthat", text: "Cab or rideshare home tonight, or walk if you can?" },
+  { cat: "thisorthat", text: "Keep the receipt or toss it?" },
+  { cat: "thisorthat", text: "Booth or bar seating?" },
+  { cat: "thisorthat", text: "Ask what's good, or trust your gut on the menu?" },
+  { cat: "thisorthat", text: "End the night on a high note or let it wind down naturally?" },
+  { cat: "thisorthat", text: "Tell the whole story or just the punchline?" },
+  { cat: "thisorthat", text: "Split an appetizer or get your own?" },
+  { cat: "thisorthat", text: "Big group photo or just the two of you?" },
+  { cat: "thisorthat", text: "Somewhere with a view or somewhere cozy and hidden?" },
+  { cat: "thisorthat", text: "Plan tomorrow tonight, or figure it out in the morning?" },
+  { cat: "thisorthat", text: "Keep tonight's playlist or start fresh next time?" },
+  { cat: "thisorthat", text: "One more stop or call it a night here?" },
+
+  // HOT TAKES (50)
+  { cat: "hottakes", text: "What's a popular \"date night\" activity you think is actually kind of a letdown in person?" },
+  { cat: "hottakes", text: "What's a drink everyone raves about that you think is honestly overrated?" },
+  { cat: "hottakes", text: "Is a burrito a sandwich, using the loosest possible definition? Defend it." },
+  { cat: "hottakes", text: "What's a popular travel destination you'd actually steer people away from?" },
+  { cat: "hottakes", text: "What's a widely loved dessert you think is mediocre at best?" },
+  { cat: "hottakes", text: "What's an unpopular opinion you have about how people should tip?" },
+  { cat: "hottakes", text: "What's a classic \"romantic\" gesture you think is actually kind of impractical?" },
+  { cat: "hottakes", text: "What's a genre of movie you think is unfairly looked down on?" },
+  { cat: "hottakes", text: "What's a wildly popular restaurant chain you think is genuinely not that good?" },
+  { cat: "hottakes", text: "Is a wrap just a sandwich in disguise? Make your case." },
+  { cat: "hottakes", text: "What's a beloved holiday tradition you think we could honestly skip?" },
+  { cat: "hottakes", text: "What's an app or piece of technology everyone loves that you think overcomplicates something simple?" },
+  { cat: "hottakes", text: "What's a fashion accessory you think is more trouble than it's worth?" },
+  { cat: "hottakes", text: "What's something everyone insists is \"a must-do\" on vacation that you'd happily skip?" },
+  { cat: "hottakes", text: "What's a common relationship \"rule\" you think is honestly bad advice?" },
+  { cat: "hottakes", text: "What's a beloved TV show ending you think everyone's too nice about?" },
+  { cat: "hottakes", text: "What's a popular workout or diet trend you think is mostly hype?" },
+  { cat: "hottakes", text: "What's a classic bar order you think is overrated?" },
+  { cat: "hottakes", text: "What's a widely loved band or artist you just don't get?" },
+  { cat: "hottakes", text: "What's a common wedding expense you think is a waste of money?" },
+  { cat: "hottakes", text: "What's a popular home design trend you think will age terribly?" },
+  { cat: "hottakes", text: "What's an etiquette rule you think no one actually needs to follow anymore?" },
+  { cat: "hottakes", text: "What's a food pairing everyone loves that you think doesn't actually work?" },
+  { cat: "hottakes", text: "What's a popular vacation activity you think is more stressful than relaxing?" },
+  { cat: "hottakes", text: "What's a classic first-date spot you think is a bad choice, honestly?" },
+  { cat: "hottakes", text: "What's something people spend way too much money on \"for the memories\"?" },
+  { cat: "hottakes", text: "What's a popular kitchen gadget you think is a waste of counter space?" },
+  { cat: "hottakes", text: "What's a widely praised city you think is honestly kind of overhyped?" },
+  { cat: "hottakes", text: "What's a common bar or restaurant policy you think should be different?" },
+  { cat: "hottakes", text: "What's a classic \"grand romantic gesture\" from movies you think would actually be kind of annoying in real life?" },
+  { cat: "hottakes", text: "What's a popular game or activity for couples that you think is honestly not fun?" },
+  { cat: "hottakes", text: "What's something people obsess over on social media that you think matters way less than they think?" },
+  { cat: "hottakes", text: "What's a common piece of small talk you secretly can't stand?" },
+  { cat: "hottakes", text: "What's a beloved snack food you think is overrated?" },
+  { cat: "hottakes", text: "What's a popular relationship milestone you think gets way too much pressure put on it?" },
+  { cat: "hottakes", text: "What's a common travel packing tip you think is actually bad advice?" },
+  { cat: "hottakes", text: "What's a widely used piece of slang you secretly hate?" },
+  { cat: "hottakes", text: "What's a classic movie \"twist\" everyone praises that you saw coming a mile away?" },
+  { cat: "hottakes", text: "What's a common excuse people give for skipping the gym or a hobby that you think is honestly fair?" },
+  { cat: "hottakes", text: "What's a widely loved coffee order you think is more sugar than coffee?" },
+  { cat: "hottakes", text: "What's a common bar game (darts, pool, etc.) you think is overrated compared to how much people love it?" },
+  { cat: "hottakes", text: "What's something everyone says you \"have to try once\" that you'd happily never try?" },
+  { cat: "hottakes", text: "What's a popular podcast genre you just can't get into?" },
+  { cat: "hottakes", text: "What's a classic \"grand vacation\" everyone recommends that you think is overrated for the cost?" },
+  { cat: "hottakes", text: "What's a widely accepted \"rule\" about splitting chores that you think is outdated?" },
+  { cat: "hottakes", text: "What's a common thing people do to seem impressive that you find kind of unnecessary?" },
+  { cat: "hottakes", text: "What's a beloved comfort food you think is actually just okay?" },
+  { cat: "hottakes", text: "What's a popular way people propose that you think is way too much pressure for a public moment?" },
+  { cat: "hottakes", text: "What's something people say ruins a relationship that you think is actually not a big deal?" },
+  { cat: "hottakes", text: "What's a common \"self-care\" trend you think is more marketing than substance?" },
+
+  // GUESS ME (50)
+  { cat: "guessme", text: "Guess what I'll order the next time we're here, without looking at the menu." },
+  { cat: "guessme", text: "Guess the last thing I complimented about you, out loud or in my head." },
+  { cat: "guessme", text: "Guess what I'm most proud of from this past year." },
+  { cat: "guessme", text: "Guess what small thing has been stressing me out lately that I haven't fully said out loud." },
+  { cat: "guessme", text: "Guess what I'd change about our daily routine if I could change just one thing." },
+  { cat: "guessme", text: "Guess the last dream I remember having." },
+  { cat: "guessme", text: "Guess what I think is the most underrated thing about you." },
+  { cat: "guessme", text: "Guess what song has been stuck in my head today." },
+  { cat: "guessme", text: "Guess what I'd pick if I had to relive one day from this past year." },
+  { cat: "guessme", text: "Guess what I'm secretly a little nervous about right now, even if it's small." },
+  { cat: "guessme", text: "Guess the last thing that made me laugh so hard I couldn't talk." },
+  { cat: "guessme", text: "Guess what I think our biggest strength is as a couple." },
+  { cat: "guessme", text: "Guess what I'd want for my \"last meal,\" completely honestly." },
+  { cat: "guessme", text: "Guess what I think you're better at than you give yourself credit for." },
+  { cat: "guessme", text: "Guess what I'm most excited about for the rest of this year." },
+  { cat: "guessme", text: "Guess the last compliment a stranger gave me." },
+  { cat: "guessme", text: "Guess what small thing about tonight I'll bring up again in a week." },
+  { cat: "guessme", text: "Guess what I think is my most annoying habit, in my own opinion." },
+  { cat: "guessme", text: "Guess what I'd want to learn how to do if I had unlimited time and money." },
+  { cat: "guessme", text: "Guess the last thing I looked up on my phone before this." },
+  { cat: "guessme", text: "Guess what I think has been the best decision we've made together this year." },
+  { cat: "guessme", text: "Guess what I'd want to do differently if we could redo today." },
+  { cat: "guessme", text: "Guess what I think is the most \"us\" thing about how we spent today." },
+  { cat: "guessme", text: "Guess what I'm most looking forward to about getting older." },
+  { cat: "guessme", text: "Guess the last time I felt truly relaxed, no stress at all." },
+  { cat: "guessme", text: "Guess what small gesture from you meant more to me than you probably realized." },
+  { cat: "guessme", text: "Guess what I think is the funniest thing that's happened to us this year." },
+  { cat: "guessme", text: "Guess what I'd want to do for our next big celebration together." },
+  { cat: "guessme", text: "Guess what I think you'd say is my best quality, if someone asked you right now." },
+  { cat: "guessme", text: "Guess the last thing I said \"I love you\" for, specifically, in my head." },
+  { cat: "guessme", text: "Guess what I think has been our biggest challenge this year, honestly." },
+  { cat: "guessme", text: "Guess what small habit of mine you think I don't realize I do." },
+  { cat: "guessme", text: "Guess what I'd want us to try together that we haven't done yet." },
+  { cat: "guessme", text: "Guess what I think is the nicest thing you've said to me recently." },
+  { cat: "guessme", text: "Guess what's the one thing I'd want you to know I appreciate, that I don't say enough." },
+  { cat: "guessme", text: "Guess what I think our next big adventure together should be." },
+  { cat: "guessme", text: "Guess what small thing today made me smile without you noticing." },
+  { cat: "guessme", text: "Guess what I think is the most romantic thing you've ever done, even if it seemed small at the time." },
+  { cat: "guessme", text: "Guess what song I'd want played at a big celebration for us." },
+  { cat: "guessme", text: "Guess the last thing that genuinely surprised me." },
+  { cat: "guessme", text: "Guess what I think is the biggest inside joke between us." },
+  { cat: "guessme", text: "Guess what I'd want to be doing five years from now if everything went exactly right." },
+  { cat: "guessme", text: "Guess what small worry I had about tonight before we even left the house." },
+  { cat: "guessme", text: "Guess what I think has changed the most about you since we met, in a good way." },
+  { cat: "guessme", text: "Guess what I'd pick as \"our song\" if we had to choose one right now." },
+  { cat: "guessme", text: "Guess what I secretly hope happens before the night's over." },
+  { cat: "guessme", text: "Guess what I think is the best thing either of us has cooked recently." },
+  { cat: "guessme", text: "Guess what small thing you do that instantly calms me down." },
+  { cat: "guessme", text: "Guess what I think is the most \"you\" purchase you've made this year." },
+  { cat: "guessme", text: "Guess what I'd want to hear you say right now, if you could say anything." },
+
+  // FINALE (50)
+  { cat: "finale", text: "What's the moment from tonight you'll bring up first when someone asks how it went?" },
+  { cat: "finale", text: "If tonight had a soundtrack, what's the one song that captures it best?" },
+  { cat: "finale", text: "What's something small tonight that you almost didn't notice but you're glad you did?" },
+  { cat: "finale", text: "What's one thing you want to make sure we remember about tonight a year from now?" },
+  { cat: "finale", text: "If you had to rate tonight out of ten right now, what's the number and why?" },
+  { cat: "finale", text: "What's the best decision we made tonight, even a small one?" },
+  { cat: "finale", text: "What's something about tonight you want to do again next time we're out?" },
+  { cat: "finale", text: "If we had to give tonight a title like a chapter in a book, what would it be called?" },
+  { cat: "finale", text: "What's the moment tonight you laughed the hardest?" },
+  { cat: "finale", text: "What's something you're grateful for about how tonight went, even if parts of it were unplanned?" },
+  { cat: "finale", text: "What's the last thing you want to say to me before we call it a night?" },
+  { cat: "finale", text: "What's a toast you'd give right now, just for us, to close out tonight?" },
+  { cat: "finale", text: "What's something you're looking forward to about tomorrow morning?" },
+  { cat: "finale", text: "If tonight taught us one thing about ourselves as a couple, what was it?" },
+  { cat: "finale", text: "What's the best conversation we had tonight?" },
+  { cat: "finale", text: "What's one thing you'd tell a friend about tonight if you had to sum it up in a single sentence?" },
+  { cat: "finale", text: "What's something small you want to do differently the next time we go out?" },
+  { cat: "finale", text: "What's the moment tonight that felt the most \"us\"?" },
+  { cat: "finale", text: "If you had to relive one hour from tonight on repeat, which one would you pick?" },
+  { cat: "finale", text: "What's something about tonight you didn't expect to enjoy as much as you did?" },
+  { cat: "finale", text: "What's the last song you'd want playing as we head home tonight?" },
+  { cat: "finale", text: "What's one thing that made tonight feel special, even if it was tiny?" },
+  { cat: "finale", text: "What's the best thing either of us said tonight?" },
+  { cat: "finale", text: "If tonight ends up being a story we tell for years, what's the detail that makes it good?" },
+  { cat: "finale", text: "What's something you want to thank me for from tonight, even something small?" },
+  { cat: "finale", text: "What's the moment tonight where you felt happiest?" },
+  { cat: "finale", text: "What's one thing about tonight you'd want to plan on purpose next time, instead of leaving to chance?" },
+  { cat: "finale", text: "If we had to pick a photo from tonight to remember it by, what would be in it?" },
+  { cat: "finale", text: "What's something you're proud of about how we handled tonight together?" },
+  { cat: "finale", text: "What's the last thought you want in your head before we go to sleep tonight?" },
+  { cat: "finale", text: "What's the funniest thing that happened tonight that we didn't plan at all?" },
+  { cat: "finale", text: "If you had to describe tonight in exactly five words, what would they be?" },
+  { cat: "finale", text: "What's something about tonight you want to make a tradition?" },
+  { cat: "finale", text: "What's the best surprise, big or small, from tonight?" },
+  { cat: "finale", text: "What's one thing you're excited to tell people about from tonight?" },
+  { cat: "finale", text: "What's the moment tonight where you felt most grateful to be with me specifically?" },
+  { cat: "finale", text: "If tonight were the last night out we ever had, would you be happy with how it went?" },
+  { cat: "finale", text: "What's something small I did tonight that you noticed and appreciated?" },
+  { cat: "finale", text: "What's the best stop of the night, and why does it win?" },
+  { cat: "finale", text: "What's one thing you want to say about us, right now, out loud, before tonight ends?" },
+  { cat: "finale", text: "What's the one part of tonight you'd want to bottle up and save for a bad day?" },
+  { cat: "finale", text: "If tonight had an award category, what would it win?" },
+  { cat: "finale", text: "What's something tonight confirmed about us that you already kind of knew?" },
+  { cat: "finale", text: "What's the version of \"home\" you're most looking forward to tonight — our bed, this city, or just being done for the day?" },
+  { cat: "finale", text: "What's the one photo from tonight, real or imagined, that you'd want framed?" },
+  { cat: "finale", text: "What's something about tonight you'd want your younger self to know was coming?" },
+  { cat: "finale", text: "What's the line you'd use to describe tonight if you only had one sentence in a journal entry?" },
+  { cat: "finale", text: "What's something tonight that made you fall for me a little more, even in a small way?" },
+  { cat: "finale", text: "Last question — what do you want to do the exact same way next time, no changes at all?" },
+  { cat: "finale", text: "If you could freeze this exact moment and step back into it anytime, would you?" },
+
+  /* ---- FOURTH BATCH: 256 more questions (32 per category) — target 1000 total ---- */
+
+  // DEEP (32)
+  { cat: "deep", text: "What's a part of your identity that's grown stronger since being with me?" },
+  { cat: "deep", text: "What's something you've healed from that you don't think you could have without a partner like me?" },
+  { cat: "deep", text: "What's a legacy, big or small, you hope we leave behind together?" },
+  { cat: "deep", text: "What's something about \"home\" that only became true once we built it together?" },
+  { cat: "deep", text: "What's a belief about yourself I've helped you unlearn?" },
+  { cat: "deep", text: "What's something you think our relationship has taught you about patience with yourself?" },
+  { cat: "deep", text: "What's a moment you felt time slow down because you were so present with me?" },
+  { cat: "deep", text: "What's something you used to be embarrassed about that you're not anymore, because of us?" },
+  { cat: "deep", text: "What's a way you think we've quietly rescued each other over the years?" },
+  { cat: "deep", text: "What's something about purpose or meaning that shifted once we became a team?" },
+  { cat: "deep", text: "What's a wound from before me that you feel has actually closed?" },
+  { cat: "deep", text: "What's something you think our kids, or future selves, would say about how we love each other?" },
+  { cat: "deep", text: "What's a version of \"success\" that changed once it included both of us?" },
+  { cat: "deep", text: "What's something about vulnerability that got easier the longer we were together?" },
+  { cat: "deep", text: "What's a moment you felt truly chosen by me, not just loved?" },
+  { cat: "deep", text: "What's something you think we do that quietly keeps us from becoming strangers to each other?" },
+  { cat: "deep", text: "What's a hard year we got through that you're proud we didn't let break us?" },
+  { cat: "deep", text: "What's something about forgiveness you've had to practice more than once with me?" },
+  { cat: "deep", text: "What's a way I've made your world feel bigger instead of smaller?" },
+  { cat: "deep", text: "What's something you think you owe your younger self an apology for, now that you're happier?" },
+  { cat: "deep", text: "What's a moment you realized love could be calm instead of dramatic, because of us?" },
+  { cat: "deep", text: "What's something about growing older you feel readier for because I'm beside you?" },
+  { cat: "deep", text: "What's a way our home, wherever it's been, has always felt like \"us\"?" },
+  { cat: "deep", text: "What's something you think I understand about grief or loss that most people don't?" },
+  { cat: "deep", text: "What's a moment you felt like the luckiest version of yourself, just from being with me?" },
+  { cat: "deep", text: "What's something about trust you had to rebuild once, and how did we do it?" },
+  { cat: "deep", text: "What's a quiet strength of mine you don't think I give myself credit for?" },
+  { cat: "deep", text: "What's something about the way we've changed together that you'd want younger couples to know?" },
+  { cat: "deep", text: "What's a moment our marriage felt less like a decision and more like just... obvious?" },
+  { cat: "deep", text: "What's something you think we've taught each other about rest, not just work?" },
+  { cat: "deep", text: "What's a version of peace you've only found because of this relationship?" },
+  { cat: "deep", text: "What's something tonight made clearer about why you'd choose this life, this person, again?" },
+
+  // FUNNY (32)
+  { cat: "funny", text: "What's the most chaotic thing that's happened because I tried to assemble furniture without instructions?" },
+  { cat: "funny", text: "What's the worst tech support call I've ever made, according to you listening in the background?" },
+  { cat: "funny", text: "What's the most \"I told you so\" moment you've ever gotten to have with me?" },
+  { cat: "funny", text: "What's a food order of mine at a drive-through that's caused actual confusion?" },
+  { cat: "funny", text: "What's the most dramatic I've been about losing WiFi?" },
+  { cat: "funny", text: "What's the worst souvenir I've ever insisted on buying?" },
+  { cat: "funny", text: "What's a sport I claim to understand the rules of but clearly don't?" },
+  { cat: "funny", text: "What's the most unnecessary argument we've had over how to load a dishwasher?" },
+  { cat: "funny", text: "What's the most \"we're going to be here forever\" moment from a home improvement project?" },
+  { cat: "funny", text: "What's the worst holiday decorating decision I've ever confidently made?" },
+  { cat: "funny", text: "What's a time I got way too competitive during a family game night?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've said while half-asleep that you still bring up?" },
+  { cat: "funny", text: "What's the worst attempt I've made at a home haircut, mine or someone else's?" },
+  { cat: "funny", text: "What's the most \"I can fix it myself\" disaster I've caused around the house?" },
+  { cat: "funny", text: "What's a time I got lost somewhere so simple it became a running joke?" },
+  { cat: "funny", text: "What's the most dramatic thing I've said about being slightly too cold or too hot?" },
+  { cat: "funny", text: "What's the worst attempt I've made at cooking something \"simple\"?" },
+  { cat: "funny", text: "What's a phrase from a movie or show I quote so often you don't even register it as a quote anymore?" },
+  { cat: "funny", text: "What's the most petty thing I've done during a disagreement about directions?" },
+  { cat: "funny", text: "What's the worst gift-wrapping job I've ever done?" },
+  { cat: "funny", text: "What's a time I completely misjudged how spicy something was going to be?" },
+  { cat: "funny", text: "What's the most \"who hurt you\" reaction you've had to one of my strong opinions about condiments?" },
+  { cat: "funny", text: "What's the worst plan I've made without checking if it was actually a good idea first?" },
+  { cat: "funny", text: "What's a time I got way too invested in a reality show we both know is ridiculous?" },
+  { cat: "funny", text: "What's the most chaotic thing that's happened because I insisted I knew a shortcut?" },
+  { cat: "funny", text: "What's the worst attempt I've made at parallel parking while you watched?" },
+  { cat: "funny", text: "What's a household product I've defended with way too much passion?" },
+  { cat: "funny", text: "What's the most \"that's not how any of this works\" moment I've had trying to fix something?" },
+  { cat: "funny", text: "What's the worst nickname I've ever tried to give a pet, appliance, or car?" },
+  { cat: "funny", text: "What's a time I turned a simple grocery trip into a full debate about brand loyalty?" },
+  { cat: "funny", text: "What's the most theatrical I've been about a paper cut or stubbed toe?" },
+  { cat: "funny", text: "What's the funniest thing I've done trying to prove I wasn't tired, right before falling asleep?" },
+
+  // NOSTALGIA (32)
+  { cat: "nostalgia", text: "What's the first movie you remember seeing in a theater?" },
+  { cat: "nostalgia", text: "What's a toy commercial from your childhood you can still picture perfectly?" },
+  { cat: "nostalgia", text: "What's the first time you remember really wanting to grow up faster?" },
+  { cat: "nostalgia", text: "What's a family car you remember riding in as a kid, and what was it like?" },
+  { cat: "nostalgia", text: "What's the first video game system you ever owned?" },
+  { cat: "nostalgia", text: "What's a childhood meal your family made that you haven't had in years?" },
+  { cat: "nostalgia", text: "What's the first time you stayed up all night, and why?" },
+  { cat: "nostalgia", text: "What's a school subject you loved as a kid that you don't think about anymore?" },
+  { cat: "nostalgia", text: "What's the first piece of technology you remember your family being excited to get?" },
+  { cat: "nostalgia", text: "What's a childhood game you played that required almost no equipment at all?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling truly embarrassed in public?" },
+  { cat: "nostalgia", text: "What's a toy you broke as a kid and were devastated about?" },
+  { cat: "nostalgia", text: "What's the first CD, tape, or album you bought with your own money?" },
+  { cat: "nostalgia", text: "What's a family vacation spot you went to more than once as a kid?" },
+  { cat: "nostalgia", text: "What's the first time you remember genuinely surprising yourself with something you accomplished?" },
+  { cat: "nostalgia", text: "What's a nickname a family member had for you that no one uses anymore?" },
+  { cat: "nostalgia", text: "What's the first time you remember really missing someone?" },
+  { cat: "nostalgia", text: "What's a childhood bedroom decoration you were extremely proud of?" },
+  { cat: "nostalgia", text: "What's the first joke you remember telling that actually landed?" },
+  { cat: "nostalgia", text: "What's a toy line you collected pieces of but never got the full set?" },
+  { cat: "nostalgia", text: "What's the first time you remember standing up to an authority figure as a kid?" },
+  { cat: "nostalgia", text: "What's a food you refused to eat as a kid that you love now?" },
+  { cat: "nostalgia", text: "What's the first time technology genuinely amazed you?" },
+  { cat: "nostalgia", text: "What's a childhood tradition your family had around a specific holiday?" },
+  { cat: "nostalgia", text: "What's the first time you remember really understanding what a crush felt like?" },
+  { cat: "nostalgia", text: "What's a toy or game you were sure was going to make you famous among your friends?" },
+  { cat: "nostalgia", text: "What's the first time you remember your parents treating you like an adult, even briefly?" },
+  { cat: "nostalgia", text: "What's a childhood friend group activity you'd love to do again just once?" },
+  { cat: "nostalgia", text: "What's the first thing you ever saved up a long time to buy?" },
+  { cat: "nostalgia", text: "What's a memory of a childhood teacher or coach who believed in you?" },
+  { cat: "nostalgia", text: "What's the first time you remember music making you cry, happy or sad?" },
+  { cat: "nostalgia", text: "What's a toy from childhood you'd want to show our kids or future generations, just to see their reaction?" },
+
+  // WOULD YOU RATHER (32)
+  { cat: "wouldyou", text: "Would you rather I always remembered small preferences of yours, or you always remembered mine?" },
+  { cat: "wouldyou", text: "Would you rather relive the day we moved in together, or the day we got engaged?" },
+  { cat: "wouldyou", text: "Would you rather I got better at handling stress quietly, or you got better at asking for space when you need it?" },
+  { cat: "wouldyou", text: "Would you rather we always cooked together, or always took turns cooking solo?" },
+  { cat: "wouldyou", text: "Would you rather have a shared vision board we update every year, or just talk it out as we go?" },
+  { cat: "wouldyou", text: "Would you rather relive our honeymoon exactly, or plan a brand-new one this year?" },
+  { cat: "wouldyou", text: "Would you rather I got more comfortable with silence, or you got more comfortable filling it?" },
+  { cat: "wouldyou", text: "Would you rather we always slept in on weekends together, or always got up early to do something?" },
+  { cat: "wouldyou", text: "Would you rather have one long uninterrupted conversation a week, or lots of small check-ins daily?" },
+  { cat: "wouldyou", text: "Would you rather relive the moment we first said \"I love you,\" or the moment we knew we'd get married?" },
+  { cat: "wouldyou", text: "Would you rather I got more affectionate with words, or you got more affectionate with actions?" },
+  { cat: "wouldyou", text: "Would you rather we always remembered our anniversary the same way, or reinvented it every year?" },
+  { cat: "wouldyou", text: "Would you rather have unlimited patience with each other, or unlimited honesty, if you had to pick one?" },
+  { cat: "wouldyou", text: "Would you rather relive a hard conversation we had to actually handle it better, or leave it exactly as it happened?" },
+  { cat: "wouldyou", text: "Would you rather I got better at celebrating small wins, or you got better at celebrating mine specifically?" },
+  { cat: "wouldyou", text: "Would you rather we always traveled with a plan, or always left room for the unexpected?" },
+  { cat: "wouldyou", text: "Would you rather have a shared journal only we write in, or keep our thoughts separate?" },
+  { cat: "wouldyou", text: "Would you rather relive the first time we met each other's families, or fast-forward to a future one?" },
+  { cat: "wouldyou", text: "Would you rather I got better at noticing when you need help, or you got better at asking directly?" },
+  { cat: "wouldyou", text: "Would you rather we had a shared bucket list we check off together, or separate ones we support each other on?" },
+  { cat: "wouldyou", text: "Would you rather relive the exact day we bought our first place together, or the day we found the next one?" },
+  { cat: "wouldyou", text: "Would you rather I got more spontaneous about little surprises, or you got more comfortable receiving them?" },
+  { cat: "wouldyou", text: "Would you rather we always had Sunday dinner together no matter what, or kept it flexible?" },
+  { cat: "wouldyou", text: "Would you rather have one guaranteed do-over of a missed opportunity, or guaranteed peace about letting it go?" },
+  { cat: "wouldyou", text: "Would you rather I got better at slowing down for you, or you got better at speeding up for me?" },
+  { cat: "wouldyou", text: "Would you rather relive our best fight-then-reconciliation, or skip straight to how we'll handle the next one?" },
+  { cat: "wouldyou", text: "Would you rather we always said what we needed directly, or kept a little mystery in the relationship?" },
+  { cat: "wouldyou", text: "Would you rather have a tradition of writing each other letters, or always just saying things out loud?" },
+  { cat: "wouldyou", text: "Would you rather relive the version of us from five years ago for one day, or preview us five years from now?" },
+  { cat: "wouldyou", text: "Would you rather I got more comfortable being the one who apologizes first, or you did?" },
+  { cat: "wouldyou", text: "Would you rather we always had a shared hobby to bond over, or kept our interests totally separate?" },
+  { cat: "wouldyou", text: "Would you rather have one certainty about our future locked in, or keep it all a surprise?" },
+
+  // THIS OR THAT (32)
+  { cat: "thisorthat", text: "Sunrise walk or sunset drink?" },
+  { cat: "thisorthat", text: "Handwritten note or a text?" },
+  { cat: "thisorthat", text: "Plan a whole weekend or keep it open?" },
+  { cat: "thisorthat", text: "Cook a new recipe or make an old favorite?" },
+  { cat: "thisorthat", text: "Slow dance or fast dance right now?" },
+  { cat: "thisorthat", text: "Talk about the future or stay in tonight?" },
+  { cat: "thisorthat", text: "One nice bottle of wine or a few casual drinks?" },
+  { cat: "thisorthat", text: "Recreate our first date or plan something totally new?" },
+  { cat: "thisorthat", text: "Quiet corner table or right at the bar?" },
+  { cat: "thisorthat", text: "Give the toast or let someone else do it?" },
+  { cat: "thisorthat", text: "Long walk after dinner or head straight home?" },
+  { cat: "thisorthat", text: "Try the daily special or order what you know you love?" },
+  { cat: "thisorthat", text: "Take a photo together or just remember it?" },
+  { cat: "thisorthat", text: "Talk about tonight tomorrow, or just let it be its own thing?" },
+  { cat: "thisorthat", text: "Splurge on dessert or skip it and save room?" },
+  { cat: "thisorthat", text: "Dance floor or people-watching from the side?" },
+  { cat: "thisorthat", text: "One more question from this deck, or put it away for now?" },
+  { cat: "thisorthat", text: "Talk about us or talk about everything else?" },
+  { cat: "thisorthat", text: "Order first or let the other person go first?" },
+  { cat: "thisorthat", text: "Stay for last call or head out early?" },
+  { cat: "thisorthat", text: "Reminisce about tonight later, or already start planning the next one?" },
+  { cat: "thisorthat", text: "Hold hands walking in, or save it for later?" },
+  { cat: "thisorthat", text: "Text a photo to friends, or keep tonight just for us?" },
+  { cat: "thisorthat", text: "Order something familiar or something neither of us has tried?" },
+  { cat: "thisorthat", text: "Toast to tonight, or save the toast for something bigger?" },
+  { cat: "thisorthat", text: "Sit close together or across from each other?" },
+  { cat: "thisorthat", text: "Talk quietly or let the night get a little loud?" },
+  { cat: "thisorthat", text: "End on a high note or let it wind down slow?" },
+  { cat: "thisorthat", text: "Recreate tonight next year, or make it a one-time thing?" },
+  { cat: "thisorthat", text: "Say something sweet out loud, or save it for later?" },
+  { cat: "thisorthat", text: "Take the long way home or the fast way?" },
+  { cat: "thisorthat", text: "One last question before bed, or call it here?" },
+
+  // HOT TAKES (32)
+  { cat: "hottakes", text: "What's a popular \"couple's activity\" you think is more Instagram than actually fun?" },
+  { cat: "hottakes", text: "What's a wedding tradition you'd have skipped if you'd known better?" },
+  { cat: "hottakes", text: "What's an unpopular opinion you have about how couples should split chores?" },
+  { cat: "hottakes", text: "What's a classic date night restaurant type you think is overrated?" },
+  { cat: "hottakes", text: "What's a popular relationship \"rule\" from books or media you think is bad advice?" },
+  { cat: "hottakes", text: "What's a widely loved vacation style you think we overestimate the value of?" },
+  { cat: "hottakes", text: "What's a common anniversary gift category you think has gotten out of hand?" },
+  { cat: "hottakes", text: "What's an opinion about thermostat settings you will die on?" },
+  { cat: "hottakes", text: "What's a popular home organization trend you think is more work than it's worth?" },
+  { cat: "hottakes", text: "What's an unpopular opinion about how often couples should go on dates?" },
+  { cat: "hottakes", text: "What's a widely loved TV genre you two disagree on completely?" },
+  { cat: "hottakes", text: "What's a common \"love language\" you think gets overrated in how people talk about relationships?" },
+  { cat: "hottakes", text: "What's a popular home cooking trend you think produces mediocre food?" },
+  { cat: "hottakes", text: "What's an opinion about splitting the bill on dates (before marriage) that you still hold strong?" },
+  { cat: "hottakes", text: "What's a classic romantic movie moment you think would actually be a red flag in real life?" },
+  { cat: "hottakes", text: "What's a common belief about \"soulmates\" you think is more harmful than helpful?" },
+  { cat: "hottakes", text: "What's a popular retirement dream (RV life, moving south, etc.) you secretly don't want?" },
+  { cat: "hottakes", text: "What's an opinion about gift-giving on birthdays you think our families should adopt?" },
+  { cat: "hottakes", text: "What's a widely loved home renovation show concept you think oversimplifies reality?" },
+  { cat: "hottakes", text: "What's a common assumption about long marriages you think is flat-out wrong?" },
+  { cat: "hottakes", text: "What's a popular way to celebrate milestones you think is overrated compared to something simpler?" },
+  { cat: "hottakes", text: "What's an opinion about how loud a restaurant should be that you feel strongly about?" },
+  { cat: "hottakes", text: "What's a common piece of financial advice for couples you think oversimplifies things?" },
+  { cat: "hottakes", text: "What's a popular \"couples hobby\" (pottery, dance class, etc.) you'd actually never try?" },
+  { cat: "hottakes", text: "What's an unpopular opinion about how much couples should share on social media?" },
+  { cat: "hottakes", text: "What's a widely loved travel destination for couples you think is overhyped?" },
+  { cat: "hottakes", text: "What's a common assumption about what makes a marriage \"work\" that you think is oversimplified?" },
+  { cat: "hottakes", text: "What's a popular home décor style you think will look dated in ten years?" },
+  { cat: "hottakes", text: "What's an opinion about how much couples should compromise that you think is unpopular?" },
+  { cat: "hottakes", text: "What's a widely loved dessert-for-two tradition you think is more effort than it's worth?" },
+  { cat: "hottakes", text: "What's a common belief about \"date night\" needing to be elaborate that you disagree with?" },
+  { cat: "hottakes", text: "What's an opinion about how couples should handle disagreements in public that you feel strongly about?" },
+
+  // GUESS ME (32)
+  { cat: "guessme", text: "Guess what small thing from this week I haven't mentioned but noticed you do." },
+  { cat: "guessme", text: "Guess what I'd want for a totally ordinary Tuesday, if I could design it myself." },
+  { cat: "guessme", text: "Guess what I think is the funniest thing that's happened to us in the last year." },
+  { cat: "guessme", text: "Guess what small purchase I've been thinking about but haven't made yet." },
+  { cat: "guessme", text: "Guess what I'd want to hear you say tonight, if you could say anything at all." },
+  { cat: "guessme", text: "Guess what I think our next big milestone as a couple should be." },
+  { cat: "guessme", text: "Guess what I secretly find the most romantic thing you do, even if it seems small." },
+  { cat: "guessme", text: "Guess what song has been randomly stuck in my head lately." },
+  { cat: "guessme", text: "Guess what I think has been our best trip together, if I had to pick just one." },
+  { cat: "guessme", text: "Guess what I'd want to change about our weekly routine, if I could change just one thing." },
+  { cat: "guessme", text: "Guess what I think is the nicest thing you've said to me this month." },
+  { cat: "guessme", text: "Guess what I'm most looking forward to about the next five years." },
+  { cat: "guessme", text: "Guess what small detail from tonight I'd want a photo of, even if it seems unimportant." },
+  { cat: "guessme", text: "Guess what I think is my biggest personal growth moment from this past year." },
+  { cat: "guessme", text: "Guess what I'd want us to try together that we've talked about but never done." },
+  { cat: "guessme", text: "Guess what I think is the funniest thing about how you tell stories." },
+  { cat: "guessme", text: "Guess the last dream I remember having about you." },
+  { cat: "guessme", text: "Guess what I think our friends would say is the most \"us\" thing about our relationship." },
+  { cat: "guessme", text: "Guess what small thing about our home I'd change if I could, no budget limit." },
+  { cat: "guessme", text: "Guess what I think has been the most romantic moment of this whole trip." },
+  { cat: "guessme", text: "Guess what I'd want to be doing on a totally free Saturday, no obligations at all." },
+  { cat: "guessme", text: "Guess what I think is the biggest way you've changed since we got married." },
+  { cat: "guessme", text: "Guess what small thing you did recently that made me fall for you all over again." },
+  { cat: "guessme", text: "Guess what I think is the funniest inside joke we have that outsiders would never get." },
+  { cat: "guessme", text: "Guess what I'd want engraved on something if we ever did a couple's keepsake." },
+  { cat: "guessme", text: "Guess what I think has been the hardest season we've gotten through together." },
+  { cat: "guessme", text: "Guess what small compliment I've been meaning to give you but haven't said out loud." },
+  { cat: "guessme", text: "Guess what I think is the best gift you've ever given me, and why." },
+  { cat: "guessme", text: "Guess what I'd want our future selves to remember most about right now." },
+  { cat: "guessme", text: "Guess what I think has been the funniest disagreement we've ever had." },
+  { cat: "guessme", text: "Guess what small thing I noticed about you tonight that I haven't mentioned yet." },
+  { cat: "guessme", text: "Guess what I'd want to toast to if we raised a glass together right now." },
+
+  // FINALE (32)
+  { cat: "finale", text: "What's the best thing that happened today that had nothing to do with any plan we made?" },
+  { cat: "finale", text: "If today had a soundtrack, what's the song that would play right now?" },
+  { cat: "finale", text: "What's something small today that you want to remember on purpose?" },
+  { cat: "finale", text: "What's the funniest moment from today that we'll still be laughing about next week?" },
+  { cat: "finale", text: "If you had to rate today out of ten honestly, what's the number?" },
+  { cat: "finale", text: "What's one thing about today you'd want to do exactly the same way again?" },
+  { cat: "finale", text: "What's the best conversation we had today?" },
+  { cat: "finale", text: "If today were a chapter title in the story of us, what would it be called?" },
+  { cat: "finale", text: "What's something today reminded you that you love about this life we've built?" },
+  { cat: "finale", text: "What's the last thing you want to say to me before we turn in tonight?" },
+  { cat: "finale", text: "What's one thing about today you're genuinely grateful for?" },
+  { cat: "finale", text: "If we had to relive one hour of today, which one, and why?" },
+  { cat: "finale", text: "What's the moment today you felt closest to me?" },
+  { cat: "finale", text: "What's something unexpected today that turned out better than planned?" },
+  { cat: "finale", text: "What's one word that captures today?" },
+  { cat: "finale", text: "What's the toast you'd give if you had to sum up today in a single sentence?" },
+  { cat: "finale", text: "What's something today taught you about us, even something small?" },
+  { cat: "finale", text: "If today had a highlight reel, what's the first clip?" },
+  { cat: "finale", text: "What's one thing you want to make sure we do again before this trip or night ends?" },
+  { cat: "finale", text: "What's the best surprise of today, planned or not?" },
+  { cat: "finale", text: "What's something you're already looking forward to about tomorrow?" },
+  { cat: "finale", text: "If today were the last day exactly like this, would you be happy with how it went?" },
+  { cat: "finale", text: "What's the funniest thing either of us said today?" },
+  { cat: "finale", text: "What's one thing about today you want to thank me for?" },
+  { cat: "finale", text: "What's the moment today you'd want to bottle up and save for a hard day later?" },
+  { cat: "finale", text: "What's something about today that felt distinctly \"us\" and no one else?" },
+  { cat: "finale", text: "If you had to describe today in exactly five words, what would they be?" },
+  { cat: "finale", text: "What's the last laugh of the day you want to remember?" },
+  { cat: "finale", text: "What's one thing today confirmed about why this relationship works?" },
+  { cat: "finale", text: "What's something small today that you almost missed but you're glad you caught?" },
+  { cat: "finale", text: "What's the version of \"good\" today turned out to be, compared to what you expected this morning?" },
+  { cat: "finale", text: "Last question of the night — what are you most grateful for about us, right now, in this moment?" },
+
+  /* ---- FIFTH BATCH: childhood/formative-moment nostalgia + more silly funny ---- */
+
+  // NOSTALGIA — childhood memories & formative moments (30)
+  { cat: "nostalgia", text: "What's a moment from childhood you think quietly shaped how you love people now?" },
+  { cat: "nostalgia", text: "What's something a parent or grandparent said to you once that you never forgot?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling truly proud of who you were, not just what you did?" },
+  { cat: "nostalgia", text: "What's a childhood struggle you think made you more resilient as an adult?" },
+  { cat: "nostalgia", text: "What's a small act of kindness from a stranger or teacher you still remember clearly?" },
+  { cat: "nostalgia", text: "What's the first time you realized your family wasn't like everyone else's, for better or worse?" },
+  { cat: "nostalgia", text: "What's a moment as a kid you felt completely safe, and where were you?" },
+  { cat: "nostalgia", text: "What's something you were taught as a child that you've had to unlearn as an adult?" },
+  { cat: "nostalgia", text: "What's a formative friendship from childhood that shaped what you look for in people now?" },
+  { cat: "nostalgia", text: "What's the first time you remember making a decision that felt truly your own?" },
+  { cat: "nostalgia", text: "What's a family responsibility you had young that shaped your work ethic?" },
+  { cat: "nostalgia", text: "What's a childhood memory involving money that shaped how you handle it now?" },
+  { cat: "nostalgia", text: "What's the first time you remember comforting someone else, even as a kid?" },
+  { cat: "nostalgia", text: "What's a moment growing up when you realized adults don't always have the answers?" },
+  { cat: "nostalgia", text: "What's something about how your parents showed love that you've carried into your own relationships?" },
+  { cat: "nostalgia", text: "What's a childhood disappointment that, looking back, taught you something important?" },
+  { cat: "nostalgia", text: "What's the first time you stood up for yourself, and what happened?" },
+  { cat: "nostalgia", text: "What's a moment from childhood that still makes you feel a little emotional when you think about it?" },
+  { cat: "nostalgia", text: "What's something you saw a family member do that you swore you'd do differently?" },
+  { cat: "nostalgia", text: "What's a place from childhood that, looking back, feels like it shaped your sense of \"home\"?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling truly independent from your parents?" },
+  { cat: "nostalgia", text: "What's a childhood fear you had to work through on your own?" },
+  { cat: "nostalgia", text: "What's a moment a sibling, cousin, or childhood friend taught you something you still use today?" },
+  { cat: "nostalgia", text: "What's something about the way you were raised that you're grateful for, even if it was hard at the time?" },
+  { cat: "nostalgia", text: "What's the first time you remember genuinely disagreeing with something you were taught?" },
+  { cat: "nostalgia", text: "What's a childhood memory tied to a specific smell, taste, or sound that still brings you right back?" },
+  { cat: "nostalgia", text: "What's something you experienced as a kid that made you more empathetic as an adult?" },
+  { cat: "nostalgia", text: "What's a moment growing up when you felt truly seen by an adult who wasn't your parent?" },
+  { cat: "nostalgia", text: "What's a lesson from a hard childhood experience that you've never actually said out loud before?" },
+  { cat: "nostalgia", text: "What's something about your childhood self you'd want to reassure, if you could talk to them now?" },
+
+  // FUNNY (30 more, extra silly)
+  { cat: "funny", text: "What's the most ridiculous voice or accent I do that I think is way better than it actually is?" },
+  { cat: "funny", text: "What's a completely unnecessary rule I have about how the fridge should be organized?" },
+  { cat: "funny", text: "What's the silliest thing I've ever gotten genuinely competitive about at a family gathering?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've said mid-sneeze or mid-yawn that somehow became a whole thing?" },
+  { cat: "funny", text: "What's a weirdly specific food I insist has to be eaten a certain way?" },
+  { cat: "funny", text: "What's the silliest nickname you've privately given something in our house?" },
+  { cat: "funny", text: "What's the most dramatic reaction I've had to stepping on something barefoot?" },
+  { cat: "funny", text: "What's a ridiculous dance move I bust out that you can spot from across a room?" },
+  { cat: "funny", text: "What's the silliest excuse I've used to avoid doing a chore?" },
+  { cat: "funny", text: "What's the most over-the-top I've celebrated a tiny win, like finding a parking spot?" },
+  { cat: "funny", text: "What's a completely made-up word or phrase I use like it's totally normal?" },
+  { cat: "funny", text: "What's the silliest argument we've had about which way toilet paper should hang?" },
+  { cat: "funny", text: "What's the most ridiculous face I make when I'm concentrating on something?" },
+  { cat: "funny", text: "What's a weirdly specific snack combination I swear by that grosses you out?" },
+  { cat: "funny", text: "What's the silliest thing I've done to try to make you laugh when you were annoyed at me?" },
+  { cat: "funny", text: "What's the most dramatic entrance I've made into a room for no real reason?" },
+  { cat: "funny", text: "What's a ridiculous superstition I have that makes zero logical sense?" },
+  { cat: "funny", text: "What's the silliest thing I've narrated out loud while doing a totally mundane task?" },
+  { cat: "funny", text: "What's the most theatrical I've been about finishing a workout or chore?" },
+  { cat: "funny", text: "What's a goofy little routine or ritual I do that you've just come to expect?" },
+  { cat: "funny", text: "What's the silliest thing I've ever said trying to sound smart, that didn't land the way I wanted?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've done to psych myself up before something small?" },
+  { cat: "funny", text: "What's a silly voice I use for one of our pets, or would use if we had one?" },
+  { cat: "funny", text: "What's the goofiest thing I do when I'm trying to be sneaky about something obvious?" },
+  { cat: "funny", text: "What's the silliest face-off we've had over the last bite of something?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've said to a piece of technology that was misbehaving?" },
+  { cat: "funny", text: "What's a silly little victory dance I do that's become a running joke?" },
+  { cat: "funny", text: "What's the goofiest excuse I've given for why I was staring off into space?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've done to avoid admitting I was cold or tired?" },
+  { cat: "funny", text: "What's the silliest, most unnecessary sound effect I make while doing everyday things?" },
+
+  /* ---- SIXTH BATCH: 20 more per existing category + 2 new categories (20 each) ---- */
+
+  // DEEP (20 more)
+  { cat: "deep", text: "What's a way you've learned to ask for what you need instead of waiting for me to guess?" },
+  { cat: "deep", text: "What's something about commitment that feels different now than it did when we first got married?" },
+  { cat: "deep", text: "What's a moment you realized I'd become your actual best friend, not just your partner?" },
+  { cat: "deep", text: "What's something you've stopped apologizing for since being with me?" },
+  { cat: "deep", text: "What's a way our disagreements have gotten kinder over the years?" },
+  { cat: "deep", text: "What's something about aging together that you find unexpectedly beautiful?" },
+  { cat: "deep", text: "What's a fear about losing me that you've made peace with, even a little?" },
+  { cat: "deep", text: "What's something you think we've figured out that took other couples much longer?" },
+  { cat: "deep", text: "What's a moment you felt like my equal, not just my spouse?" },
+  { cat: "deep", text: "What's something about independence you've kept, even inside this marriage, that matters to you?" },
+  { cat: "deep", text: "What's a way you think we've redefined what \"romantic\" means for us specifically?" },
+  { cat: "deep", text: "What's something you've learned to say out loud that you used to just hope I'd notice?" },
+  { cat: "deep", text: "What's a moment this year you felt proud of us as a team, not just as individuals?" },
+  { cat: "deep", text: "What's something about loyalty that's been tested and held firm?" },
+  { cat: "deep", text: "What's a way you think I see you more clearly than almost anyone else does?" },
+  { cat: "deep", text: "What's something small about daily life with me that you'd genuinely miss if it changed?" },
+  { cat: "deep", text: "What's a hard conversation we avoided for too long, and what finally made it happen?" },
+  { cat: "deep", text: "What's something about trust you've rebuilt stronger after it was ever shaken?" },
+  { cat: "deep", text: "What's a way you think our love has gotten quieter and steadier instead of less intense?" },
+  { cat: "deep", text: "What's something about the life we've built that your younger self couldn't have imagined?" },
+
+  // FUNNY (20 more)
+  { cat: "funny", text: "What's the most chaotic thing that's happened because I was positive I didn't need directions?" },
+  { cat: "funny", text: "What's a phrase I've mispronounced for years that you've just let slide?" },
+  { cat: "funny", text: "What's the most dramatic I've been about assembling IKEA furniture?" },
+  { cat: "funny", text: "What's the worst nickname I've tried to give you that never stuck?" },
+  { cat: "funny", text: "What's a time I was convinced I heard a noise in the house and it turned out to be nothing?" },
+  { cat: "funny", text: "What's the most ridiculous thing I've done to win an argument about trivia?" },
+  { cat: "funny", text: "What's a food I've insisted tastes better a certain specific way that makes no sense?" },
+  { cat: "funny", text: "What's the most over-the-top I've celebrated beating you at something small?" },
+  { cat: "funny", text: "What's a weirdly specific thing I always do before we leave the house that takes way too long?" },
+  { cat: "funny", text: "What's the funniest thing I've said trying to sound calm when I clearly wasn't?" },
+  { cat: "funny", text: "What's a household item I've named like it's a pet?" },
+  { cat: "funny", text: "What's the most ridiculous excuse I've given for buying something I definitely didn't need?" },
+  { cat: "funny", text: "What's the silliest voice I use when I'm annoyed but trying not to show it?" },
+  { cat: "funny", text: "What's a time I confidently gave you completely wrong information like it was fact?" },
+  { cat: "funny", text: "What's the most dramatic I've been about a minor change to our routine?" },
+  { cat: "funny", text: "What's a weirdly specific snack ritual I have that you've just accepted at this point?" },
+  { cat: "funny", text: "What's the funniest thing I've done to avoid admitting I was lost?" },
+  { cat: "funny", text: "What's a story about me you've told so many times it's basically legend in our friend group?" },
+  { cat: "funny", text: "What's the most competitive I've gotten over something neither of us actually cared about?" },
+  { cat: "funny", text: "What's the silliest thing I do that somehow still makes you laugh every single time?" },
+
+  // NOSTALGIA (20 more)
+  { cat: "nostalgia", text: "What's the first time you remember realizing money was something you had to think about?" },
+  { cat: "nostalgia", text: "What's a toy or game you were sure you'd pass down to your own kids someday?" },
+  { cat: "nostalgia", text: "What's the first time a piece of advice from a parent actually made sense years later?" },
+  { cat: "nostalgia", text: "What's a childhood rivalry, with a sibling or friend, that you laugh about now?" },
+  { cat: "nostalgia", text: "What's the first time you remember feeling like you belonged somewhere?" },
+  { cat: "nostalgia", text: "What's a smell from a childhood kitchen that still feels like comfort?" },
+  { cat: "nostalgia", text: "What's the first big risk you took as a kid or teenager, and how did it turn out?" },
+  { cat: "nostalgia", text: "What's a toy you remember saving up allowance money for over weeks?" },
+  { cat: "nostalgia", text: "What's the first time you remember really noticing the world outside your own family?" },
+  { cat: "nostalgia", text: "What's a childhood tradition that quietly shaped how you celebrate things now?" },
+  { cat: "nostalgia", text: "What's the first time you remember being truly homesick?" },
+  { cat: "nostalgia", text: "What's a game or toy you were better at than anyone expected?" },
+  { cat: "nostalgia", text: "What's the first time you remember a grown-up really listening to your opinion?" },
+  { cat: "nostalgia", text: "What's a childhood memory involving a library, bookstore, or your favorite book?" },
+  { cat: "nostalgia", text: "What's the first time you remember genuinely surprising someone with a talent?" },
+  { cat: "nostalgia", text: "What's a toy or collectible you wish you'd never let go of?" },
+  { cat: "nostalgia", text: "What's the first time you remember a friendship ending, and what did you learn from it?" },
+  { cat: "nostalgia", text: "What's a childhood memory of helping someone that you still feel proud of?" },
+  { cat: "nostalgia", text: "What's the first time you remember really wanting to impress someone?" },
+  { cat: "nostalgia", text: "What's a piece of childhood wisdom from a grandparent you still carry with you?" },
+
+  // WOULD YOU RATHER (20 more)
+  { cat: "wouldyou", text: "Would you rather relive our wedding reception exactly, or redo our vows somewhere completely new?" },
+  { cat: "wouldyou", text: "Would you rather I got better at remembering your stress triggers, or you got better at naming them out loud?" },
+  { cat: "wouldyou", text: "Would you rather we always traveled light, or always over-packed just in case?" },
+  { cat: "wouldyou", text: "Would you rather relive the exact trip we're on right now exactly as it's gone, or let the rest surprise you?" },
+  { cat: "wouldyou", text: "Would you rather I got more adventurous with food, or you got more adventurous with spontaneous plans?" },
+  { cat: "wouldyou", text: "Would you rather we always debriefed every big day together, or let some days just quietly end?" },
+  { cat: "wouldyou", text: "Would you rather have a guaranteed yearly tradition just the two of us keep forever, or let traditions evolve naturally?" },
+  { cat: "wouldyou", text: "Would you rather relive the version of our wedding day we actually had, or imagine the one we would've planned with unlimited budget?" },
+  { cat: "wouldyou", text: "Would you rather I got calmer in chaos, or you got more decisive when I freeze up?" },
+  { cat: "wouldyou", text: "Would you rather we always picked the same vacation spot, or never repeated one?" },
+  { cat: "wouldyou", text: "Would you rather have unlimited time off together once a year, or smaller breaks scattered throughout?" },
+  { cat: "wouldyou", text: "Would you rather relive the exact conversation where we decided to get married, or skip to a future one neither of us has had yet?" },
+  { cat: "wouldyou", text: "Would you rather I got more expressive about affection in public, or kept it just between us?" },
+  { cat: "wouldyou", text: "Would you rather we always planned finances together in detail, or kept it loose and checked in occasionally?" },
+  { cat: "wouldyou", text: "Would you rather relive our best shared laugh of this trip, or find out what tomorrow's will be?" },
+  { cat: "wouldyou", text: "Would you rather I got better at receiving compliments, or you got better at giving them more often?" },
+  { cat: "wouldyou", text: "Would you rather this exact night become a yearly tradition, or stay a one-time memory?" },
+  { cat: "wouldyou", text: "Would you rather we always traveled with a loose plan, or committed fully to total spontaneity?" },
+  { cat: "wouldyou", text: "Would you rather I got more patient with your pace, or you got more comfortable pushing mine?" },
+  { cat: "wouldyou", text: "Would you rather relive our very first trip together, or take the version of it we'd plan now, knowing everything we know?" },
+
+  // THIS OR THAT (20 more)
+  { cat: "thisorthat", text: "New restaurant on this trip or the one we already loved?" },
+  { cat: "thisorthat", text: "Plan tomorrow's whole day, or wake up and decide together?" },
+  { cat: "thisorthat", text: "Window seat for the view, or aisle seat for easy access?" },
+  { cat: "thisorthat", text: "Souvenir you'll actually use, or one that's just a fun memory?" },
+  { cat: "thisorthat", text: "Early start to maximize the day, or slow morning first?" },
+  { cat: "thisorthat", text: "Local hole-in-the-wall or the well-known favorite?" },
+  { cat: "thisorthat", text: "Talk through a hard topic now, or let it breathe till later?" },
+  { cat: "thisorthat", text: "Take the photo together, or let someone else capture the moment?" },
+  { cat: "thisorthat", text: "One big splurge this trip, or several small treats along the way?" },
+  { cat: "thisorthat", text: "Keep tonight low-key, or see where the night takes us?" },
+  { cat: "thisorthat", text: "Revisit an old favorite spot, or discover somewhere brand new?" },
+  { cat: "thisorthat", text: "Pack the schedule full, or leave room to wander?" },
+  { cat: "thisorthat", text: "Toast to tonight specifically, or save it for something bigger later?" },
+  { cat: "thisorthat", text: "Trust the recommendation, or do your own research first?" },
+  { cat: "thisorthat", text: "End the night early and rested, or push a little further?" },
+  { cat: "thisorthat", text: "Talk about the trip so far, or what's still ahead?" },
+  { cat: "thisorthat", text: "One shared dessert, or everyone orders their own?" },
+  { cat: "thisorthat", text: "Keep this memory just between us, or tell everyone the story later?" },
+  { cat: "thisorthat", text: "A quiet dinner for two, or invite someone to join?" },
+  { cat: "thisorthat", text: "Plan the next trip tonight, or just enjoy this one first?" },
+
+  // HOT TAKES (20 more)
+  { cat: "hottakes", text: "What's a popular travel tip you think is actually bad advice?" },
+  { cat: "hottakes", text: "What's an opinion about how couples should split vacation planning duties that you feel strongly about?" },
+  { cat: "hottakes", text: "What's a widely loved \"romantic\" vacation activity you think is overrated?" },
+  { cat: "hottakes", text: "What's a popular opinion about marriage you think doesn't hold up in practice?" },
+  { cat: "hottakes", text: "What's a common belief about \"date night\" frequency you think is unrealistic?" },
+  { cat: "hottakes", text: "What's an unpopular opinion you have about how much couples should share with friends/family?" },
+  { cat: "hottakes", text: "What's a popular packing strategy you think is a waste of effort?" },
+  { cat: "hottakes", text: "What's a widely loved couples' activity (cooking class, dance lessons, etc.) you'd honestly skip?" },
+  { cat: "hottakes", text: "What's a common assumption about long marriages \"losing the spark\" that you think is wrong?" },
+  { cat: "hottakes", text: "What's an opinion about splitting household chores you think most couples get wrong?" },
+  { cat: "hottakes", text: "What's a popular vacation style (all-inclusive, cruise, backpacking) you think is overhyped?" },
+  { cat: "hottakes", text: "What's a widely loved anniversary tradition you think puts too much pressure on the day?" },
+  { cat: "hottakes", text: "What's a common piece of relationship advice from social media you think is genuinely bad?" },
+  { cat: "hottakes", text: "What's an opinion about how often couples should travel together versus separately?" },
+  { cat: "hottakes", text: "What's a popular \"grand gesture\" trend you think is more performative than meaningful?" },
+  { cat: "hottakes", text: "What's a widely accepted idea about compromise in marriage that you think is oversimplified?" },
+  { cat: "hottakes", text: "What's a common excuse for skipping couples' counseling or check-ins that you think isn't valid?" },
+  { cat: "hottakes", text: "What's an opinion about how much planning a trip needs that you and I have genuinely disagreed on?" },
+  { cat: "hottakes", text: "What's a popular belief about \"couple goals\" online that you think sets unrealistic expectations?" },
+  { cat: "hottakes", text: "What's a widely loved travel destination for couples that you'd actually steer people away from?" },
+
+  // GUESS ME (20 more)
+  { cat: "guessme", text: "Guess what I think has been the best meal of this entire trip." },
+  { cat: "guessme", text: "Guess what small thing I've been quietly grateful for today." },
+  { cat: "guessme", text: "Guess what I'd want to do differently if we replanned this trip from scratch." },
+  { cat: "guessme", text: "Guess what place on this trip I'd most want to return to someday." },
+  { cat: "guessme", text: "Guess what I think has been the funniest moment of this whole trip." },
+  { cat: "guessme", text: "Guess what small thing about today I'll still be thinking about next week." },
+  { cat: "guessme", text: "Guess what I'd tell a friend first if they asked how this trip went." },
+  { cat: "guessme", text: "Guess what I think was the best decision we made planning this trip." },
+  { cat: "guessme", text: "Guess what souvenir or photo I'd want to keep forever from this trip." },
+  { cat: "guessme", text: "Guess what I'm most looking forward to about getting home after this." },
+  { cat: "guessme", text: "Guess what small moment today made me think \"I love this life.\"" },
+  { cat: "guessme", text: "Guess what I'd change about tonight specifically, if I could change one thing." },
+  { cat: "guessme", text: "Guess what I think you'd say was your favorite part of this trip." },
+  { cat: "guessme", text: "Guess what I secretly hope we do again before this trip ends." },
+  { cat: "guessme", text: "Guess what small thing you did today that I noticed and appreciated." },
+  { cat: "guessme", text: "Guess what I think has been the most \"us\" moment of this whole trip." },
+  { cat: "guessme", text: "Guess what I'd want to tell our future selves about this exact trip." },
+  { cat: "guessme", text: "Guess what place we've been today I'd most want to bring a friend back to." },
+  { cat: "guessme", text: "Guess what I think is the best photo we've taken this trip." },
+  { cat: "guessme", text: "Guess what I'm already a little sad will end when this trip is over." },
+
+  // FINALE (20 more)
+  { cat: "finale", text: "What's the best decision we made on this whole trip, even a small one?" },
+  { cat: "finale", text: "If this trip had a title like a chapter in our story, what would it be called?" },
+  { cat: "finale", text: "What's something about this trip you want to build into a tradition?" },
+  { cat: "finale", text: "What's the moment from this trip you'd want to relive exactly as it happened?" },
+  { cat: "finale", text: "What's one thing about this trip that confirmed something you already loved about us?" },
+  { cat: "finale", text: "What's the funniest unplanned moment from this whole trip?" },
+  { cat: "finale", text: "If you had to pick one photo to represent this whole trip, what would be in it?" },
+  { cat: "finale", text: "What's something small about this trip you don't want to forget?" },
+  { cat: "finale", text: "What's the best meal of this entire trip, no debate?" },
+  { cat: "finale", text: "What's one thing you'd want to do differently next time we take a trip like this?" },
+  { cat: "finale", text: "What's the moment on this trip you felt most grateful to be exactly where you were?" },
+  { cat: "finale", text: "If this trip were a postcard, what would the one-line caption say?" },
+  { cat: "finale", text: "What's something this trip taught you about us that you didn't already know?" },
+  { cat: "finale", text: "What's the best conversation we had anywhere on this trip?" },
+  { cat: "finale", text: "What's one thing you're already excited to tell people about from this trip?" },
+  { cat: "finale", text: "What's the stop on this trip you'd most want to come back to someday?" },
+  { cat: "finale", text: "What's something about this trip that felt completely unplanned but turned out perfect?" },
+  { cat: "finale", text: "If you had to toast this whole trip in one sentence, what would you say?" },
+  { cat: "finale", text: "What's the last thing you want to remember about this trip before we head home?" },
+  { cat: "finale", text: "Last question — what are you most grateful for about this trip, right now, looking back?" },
+
+  // TRAVEL DREAMS (20, new category)
+  { cat: "travel", text: "What's a destination we've never discussed that you'd love to add to our list?" },
+  { cat: "travel", text: "What's a trip we've taken that you'd want to do again exactly the same way?" },
+  { cat: "travel", text: "What's one thing you'd want to try on a future trip that we've never done — a type of tour, a food, an activity?" },
+  { cat: "travel", text: "If we had one dream trip with no budget limit, where would you want to go?" },
+  { cat: "travel", text: "What's a place you loved as a kid that you'd want to show me someday?" },
+  { cat: "travel", text: "What's a type of trip we haven't tried yet — road trip, cruise, international, slow travel?" },
+  { cat: "travel", text: "What's one souvenir category you'd want to specifically collect across our trips together?" },
+  { cat: "travel", text: "If we had to pick a \"home base\" city to return to every year, what would it be?" },
+  { cat: "travel", text: "What's a trip you'd want to take just the two of us, no family or friends along?" },
+  { cat: "travel", text: "What's something about how we travel together that you'd want to keep exactly the same forever?" },
+  { cat: "travel", text: "What's a travel tradition we haven't started yet that you'd want to begin on our next trip?" },
+  { cat: "travel", text: "If we had to pick one country we've never been to, where would you want to go first?" },
+  { cat: "travel", text: "What's a type of tour — historical, food, adventure, nightlife — you'd want to prioritize more?" },
+  { cat: "travel", text: "What's one thing about trip planning you'd want to hand off to me completely?" },
+  { cat: "travel", text: "What's a travel memory from before we met that you wish I could've been there for?" },
+  { cat: "travel", text: "If we had a whole month free to travel, how would you want to spend it?" },
+  { cat: "travel", text: "What's a smaller, closer trip we haven't taken that you think we're sleeping on?" },
+  { cat: "travel", text: "What's something about how you pack or prepare for trips that you think I should actually adopt?" },
+  { cat: "travel", text: "If we had to plan next year's big trip right now, what's the first idea you'd throw out?" },
+  { cat: "travel", text: "What's a place we've already been that you think we rushed through and should go back to properly?" },
+
+  // APPRECIATION (20, new category)
+  { cat: "appreciate", text: "Tell me one thing about today that you appreciated about me." },
+  { cat: "appreciate", text: "What's something I do regularly that you don't think I realize you notice?" },
+  { cat: "appreciate", text: "What's a strength of mine you wish I gave myself more credit for?" },
+  { cat: "appreciate", text: "What's something about how I handled a hard moment recently that you were proud of?" },
+  { cat: "appreciate", text: "What's a small thing I did this week that made your day better?" },
+  { cat: "appreciate", text: "What's something about my personality you'd never want me to change?" },
+  { cat: "appreciate", text: "What's a way I've supported you that you've never fully thanked me for out loud?" },
+  { cat: "appreciate", text: "What's something about the way I treat other people that you admire?" },
+  { cat: "appreciate", text: "What's a moment recently where you felt genuinely lucky to be with me?" },
+  { cat: "appreciate", text: "What's something I'm good at that you think I undersell?" },
+  { cat: "appreciate", text: "What's a way I've grown this year that you're proud to have watched?" },
+  { cat: "appreciate", text: "What's something about how I show up for you that you'd want me to know matters?" },
+  { cat: "appreciate", text: "What's a quality of mine that you think makes you a better person just by being around it?" },
+  { cat: "appreciate", text: "What's something I said recently that stuck with you in a good way?" },
+  { cat: "appreciate", text: "What's a way I make hard days easier just by being there?" },
+  { cat: "appreciate", text: "What's something about my sense of humor that you genuinely love?" },
+  { cat: "appreciate", text: "What's a risk or change I made that you were proud of me for?" },
+  { cat: "appreciate", text: "What's something about how I love you specifically that feels unique to us?" },
+  { cat: "appreciate", text: "What's a compliment about me you've given to someone else but never said directly to my face?" },
+  { cat: "appreciate", text: "Right now, in this moment, what's one thing you appreciate about me?" },
+];
+
+/* ---- LAST CALL CARDS: [question, follow-up], merged into the deck ---- */
+const LAST_CALL = {
+  firstpour: [
+    ["What was the best ordinary day we had this year?", "What made it work, and could we repeat it next month?"],
+    ["Which bar, restaurant or room of ours would you walk back into tonight?", "Who were we that night? Describe us as if you were the bartender."],
+    ["If tonight were a cocktail, what is in it and what is it called?", "Now name the drink that matches our first year together."],
+    ["What toy did you want as a kid and never get?", "If I found it tomorrow, where in the house would it live?"],
+    ["What song would get you onto a dance floor within ten seconds?", "Which song would get you off it just as fast?"],
+    ["What did you spend money on this year that was worth every cent?", "What was the worst value, no blaming allowed?"],
+    ["Which of our trips would you rerun exactly, without changing a stop?", "Which one would you rerun with one big correction?"],
+    ["What is a small luxury you would never give up?", "What is one you think I should allow myself?"],
+    ["What is the funniest thing that has gone wrong for us in public?", "When did it become funny: right away, or much later?"],
+    ["If we opened a hidden bar, what would the front pretend to be?", "What is the password, and who never gets it?"],
+    ["What dish could you eat in every city we visit and never tire of?", "Where was the best version so far?"],
+    ["What did you believe about marriage at 20 that makes you laugh now?", "What did you get right?"]
+  ],
+  guessme: [
+    ["Guess what I would order here if money and calories did not exist.", "Say it on three, together. Loser explains their reasoning."],
+    ["Guess which compliment I remember longest.", "Tell each other who said it and why it stuck."],
+    ["Guess what I worry about most often without saying it.", "Did they get it? What helps when it shows up?"],
+    ["Guess the first thing I noticed about you.", "Now tell the true version, with details."],
+    ["Guess which household job I secretly do not mind.", "And the one I would pay to never do again?"],
+    ["Guess the age I would go back to for one week.", "What would you do with the seven days?"],
+    ["Guess what I would save first if the house were empty of people and on fire.", "What is the story behind it?"],
+    ["Guess which of your habits I have picked up.", "Which of mine do you wish you had not caught?"],
+    ["Guess the trip I would book tonight with no budget.", "What would we do on the first evening?"],
+    ["Guess what makes me feel most looked after.", "When did it last happen?"],
+    ["Guess the movie scene I would live inside.", "Who are you in the scene?"],
+    ["Guess what I am proudest of this year.", "Did you tell me at the time? Tell me now."]
+  ],
+  deep: [
+    ["When did you last feel we were really on the same team?", "What were we each doing that made it so?"],
+    ["What have we become good at that we used to be terrible at?", "What got us there?"],
+    ["What is one thing I do for you that I probably think goes unnoticed?", "What would you miss first if I stopped?"],
+    ["Which disagreement taught us the most?", "What do you understand about my side now?"],
+    ["What do you want more of from me on a plain weekday?", "What is the ten-minute version of it?"],
+    ["What is a hard thing you watched me handle well?", "What did you think and not say?"],
+    ["When do you find me most attractive, and I have no idea?", "Be specific. Time, place, outfit."],
+    ["What did your family teach you about love that you kept?", "What did you choose to do differently?"],
+    ["What subject do we step around that deserves a kind conversation?", "Pick a time for it now, or start with one sentence."],
+    ["How have I changed since we met that you are glad about?", "What has stayed the same that you are gladder about?"],
+    ["What does feeling at home with me consist of?", "What is the smallest sign of it?"],
+    ["If a stranger watched us for a day, what would they learn about our marriage?", "What would they miss?"]
+  ],
+  nextyear: [
+    ["What do you want next December's version of us to say about the year?", "What is the first thing that has to happen?"],
+    ["Pick one tradition to start, one to keep and one to quietly retire.", "Who is in charge of the new one?"],
+    ["What place should we see together for the first time?", "A weekend or a full week? Name the month."],
+    ["What do you want to learn that I could learn with you?", "What would the first lesson look like?"],
+    ["What would you like us to say no to next year?", "What would the free time go to?"],
+    ["What does a perfect Sunday look like in five years?", "Which part could we have this Sunday?"],
+    ["What is one thing in our house you would love to finish or fix?", "How would the room feel when it is done?"],
+    ["Which friends do we want to see more of?", "Who sends the message, and when?"],
+    ["What do you want to do for yourself next year, with no use to anyone else?", "How can I protect the time for it?"],
+    ["What should we celebrate that we normally let pass?", "How should we mark it?"],
+    ["What risk would you take if you knew I was fully behind you?", "What would being behind you look like?"],
+    ["What do you hope we are still doing together at 80?", "Show me how we will look doing it."]
+  ],
+  dares: [
+    ["Toast each other in one sentence. No jokes.", "Now do one that is only jokes."],
+    ["Swap phones and choose a photo of the other person you love.", "Say what you see in it."],
+    ["Dance to one full song, wherever you are.", "The other person picks the next one."],
+    ["Order or pour something for each other without asking.", "Rate it from one to ten. Defend your choice."],
+    ["Tell the story of how we met in exactly six words each.", "Now argue about whose is more accurate."],
+    ["Reenact our first date for sixty seconds.", "What would you whisper to those two?"],
+    ["Hold eye contact for thirty seconds. First to laugh loses.", "Loser gives three compliments."],
+    ["Do your best impression of me getting ready to leave the house.", "Fair or slander? Let the other one rule."],
+    ["Plan our next date in three minutes. One picks the food, one picks the rest.", "Put it on the calendar before the next card."],
+    ["Pretend we just met. Use your best opening line.", "Would it have worked?"],
+    ["Give the other person a free pass on one chore this week.", "They choose which one. No appeals."],
+    ["Write one line for the other to find tomorrow and hide it tonight.", "Say nothing about where it is."]
+  ]
+};
+Object.assign(CATEGORIES, MORE_CATEGORIES);
+Object.entries(MORE_CARDS).forEach(([cat, cards]) =>
+  cards.forEach(([text, more]) => QUESTIONS.push({ cat, text, more, batch: 2 })));
+Object.entries(LAST_CALL).forEach(([cat, cards]) =>
+  cards.forEach(([text, more]) => QUESTIONS.push({ cat, text, more })));
+
+const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L to avoid confusion
+
+let dbCap = null;             // the `db` capability namespace, or null if unavailable
+let myId = null;              // this viewer's id from the `user` capability, or null
+let roomCode = null;          // null = solo/local mode; string = connected to a shared room
+let lastAppliedUpdatedAt = 0; // guards against redundant re-renders on poll
+let roomPollInterval = null;
+let privacyMode = false;      // when true, nothing is ever written to the db capability
+
+let activeFilters = new Set(Object.keys(CATEGORIES));
+let deck = [];
+let currentIndex = 0;
+let favorites = [];      // array of question text strings
+let customQuestions = []; // array of {cat:"custom", text}
+let currentTurn = 1;     // 1 or 2
+let dimMode = false;
+let history = [];        // array of {text, cat} asked this session, persisted
+let seenQuestions = [];  // array of question texts shown since last reset, persisted — prevents repeats
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Balanced shuffle: round-robins across categories so one big category
+// doesn't dominate a long run of draws, instead of pure random order.
+function balancedShuffle(pool){
+  const byCat = {};
+  pool.forEach(q => {
+    if(!byCat[q.cat]) byCat[q.cat] = [];
+    byCat[q.cat].push(q);
+  });
+  Object.keys(byCat).forEach(cat => { byCat[cat] = shuffle(byCat[cat]); });
+  const catKeys = shuffle(Object.keys(byCat));
+  const result = [];
+  let remaining = true;
+  while(remaining){
+    remaining = false;
+    for(const cat of catKeys){
+      if(byCat[cat].length){
+        result.push(byCat[cat].shift());
+        remaining = true;
+      }
+    }
+  }
+  return result;
+}
+
+function allQuestions(){
+  return QUESTIONS.concat(customQuestions);
+}
+
+// A deck saved before the newest batch of cards existed lacks them: deal them in,
+// keeping the card on screen and everything already seen.
+function dealInLastCall(){
+  if(!deck.length || !deck[currentIndex]) return;
+  if(deck.some(q => q.batch === 2) || QUESTIONS.some(q => q.batch === 2 && seenQuestions.includes(q.text))) return;
+  const current = deck[currentIndex];
+  buildDeck();
+  deck = [current].concat(deck.filter(q => q.text !== current.text));
+  currentIndex = 0;
+}
+
+let followUpOpenFor = null; // text of the card whose follow-up is open
+
+function renderFollowUp(){
+  const q = deck[currentIndex];
+  const open = !!q.more && followUpOpenFor === q.text;
+  document.getElementById('moreBtn').hidden = !q.more || open;
+  document.getElementById('moreText').hidden = !open;
+  document.getElementById('moreText').textContent = q.more || '';
+}
+
+let justCycled = false; // true when a full cycle just completed and we auto-refreshed
+
+function buildDeck(){
+  if(codeGame){
+    deck = codeDeck(codeGame.code);
+    currentIndex = 0;
+    justCycled = false;
+    return;
+  }
+  const seenSet = new Set(seenQuestions);
+  const filteredPool = allQuestions().filter(q => activeFilters.has(q.cat));
+  let unseenPool = filteredPool.filter(q => !seenSet.has(q.text));
+
+  if(unseenPool.length === 0 && filteredPool.length > 0){
+    // Full cycle complete for this filter combination — auto-clear just
+    // the seen-flags for questions in this filter so play can continue,
+    // but leave seenQuestions for other categories untouched.
+    justCycled = true;
+    const filteredTexts = new Set(filteredPool.map(q => q.text));
+    seenQuestions = seenQuestions.filter(t => !filteredTexts.has(t));
+    saveState();
+    unseenPool = filteredPool;
+  } else {
+    justCycled = false;
+  }
+
+  deck = balancedShuffle(unseenPool.length ? unseenPool : filteredPool);
+  currentIndex = 0;
+}
+
+function resetDeck(){
+  seenQuestions = [];
+  history = [];
+  saveState();
+  buildDeck();
+  renderCard();
+  renderHistoryList();
+}
+
+/* ---------- Persistence ----------
+   Ported from the chat-preview window.storage API to the published-artifact
+   `db` + `user` capabilities. Solo progress and personal prefs live under
+   this viewer's private data/users/{myId}/ subtree (invisible to everyone
+   else, including the artifact owner, by platform default); room state is
+   a shared document at rooms/{code} that anyone with the code and access
+   to this artifact can read and write. */
+
+function myDoc(name){
+  if(!dbCap || !myId) return null;
+  return dbCap.doc("data/users/" + myId + "/" + name);
+}
+
+function roomDocRef(code){
+  if(!dbCap) return null;
+  return dbCap.doc("rooms/" + code);
+}
+
+async function saveState(){
+  if(privacyMode) return; // nothing is ever persisted in privacy mode — memory only
+  const payload = {
+    favorites, customQuestions, history, seenQuestions,
+    deckTexts: (codeGame ? codeGame.deck : deck).map(q => q.text),
+    currentIndex: codeGame ? codeGame.index : currentIndex, currentTurn,
+    updatedAt: Date.now()
+  };
+  lastAppliedUpdatedAt = payload.updatedAt;
+  try{
+    const ref = roomCode ? roomDocRef(roomCode) : myDoc("progress");
+    if(ref) await ref.set(payload);
+  }catch(e){ warnRoomWrite(); /* db unavailable or write rejected — game still works this session */ }
+  // dimMode is a personal device preference, never shared, saved separately
+  try{
+    const prefsRef = myDoc("prefs");
+    if(prefsRef) await prefsRef.set({ dimMode });
+  }catch(e){ /* ignore */ }
+}
+
+function applyPayload(payload){
+  favorites = payload.favorites || [];
+  customQuestions = payload.customQuestions || [];
+  history = payload.history || [];
+  seenQuestions = payload.seenQuestions || [];
+  currentIndex = payload.currentIndex || 0;
+  currentTurn = payload.currentTurn || 1;
+  if(payload.deckTexts && payload.deckTexts.length){
+    const all = allQuestions();
+    const rebuilt = payload.deckTexts
+      .map(t => all.find(q => q.text === t))
+      .filter(Boolean);
+    deck = rebuilt.length ? rebuilt : [];
+  }
+  lastAppliedUpdatedAt = payload.updatedAt || Date.now();
+}
+
+async function loadState(){
+  // Load personal device prefs (dim mode) regardless of room status
+  try{
+    const prefsRef = myDoc("prefs");
+    if(prefsRef){
+      const snap = await prefsRef.get();
+      if(snap.exists) dimMode = !!(snap.data().dimMode);
+    }
+  }catch(e){ /* no prefs yet */ }
+
+  // Check if this device was last in a room and should auto-rejoin
+  try{
+    const pointerRef = myDoc("roomPointer");
+    if(pointerRef){
+      const snap = await pointerRef.get();
+      if(snap.exists && snap.data().roomCode) roomCode = snap.data().roomCode;
+    }
+  }catch(e){ /* no room pointer, solo mode */ }
+
+  try{
+    const ref = roomCode ? roomDocRef(roomCode) : myDoc("progress");
+    if(ref){
+      const snap = await ref.get();
+      if(snap.exists) applyPayload(snap.data());
+    }
+  }catch(e){
+    // Room pointer existed but the room itself has no data yet (fresh room) — that's fine.
+  }
+}
+
+/* ---------- Room management ---------- */
+function generateRoomCode(){
+  let code = "";
+  for(let i = 0; i < 6; i++){
+    code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+async function saveRoomPointer(code){
+  try{
+    const pointerRef = myDoc("roomPointer");
+    if(pointerRef) await pointerRef.set({ roomCode: code });
+  }catch(e){ /* ignore */ }
+}
+
+async function joinRoom(code){
+  if(privacyMode){
+    tell("Turn off Privacy Mode first — rooms require saving shared data, which Privacy Mode disables.");
+    return;
+  }
+  code = code.trim().toUpperCase();
+  if(!code) return;
+  endCodeGame();
+  roomWarned = false;
+  roomCode = code;
+  await saveRoomPointer(code);
+
+  let existing = null;
+  try{
+    const ref = roomDocRef(code);
+    if(ref){
+      const snap = await ref.get();
+      if(snap.exists) existing = snap.data();
+    }
+  }catch(e){ /* room doesn't exist yet — we'll create it below */ }
+
+  if(existing){
+    applyPayload(existing);
+    dealInLastCall();
+  } else {
+    // Brand new room — seed it with a fresh deck built from current filters
+    seenQuestions = [];
+    favorites = [];
+    customQuestions = [];
+    history = [];
+    buildDeck();
+    await saveState();
+  }
+
+  renderRoomUI();
+  renderFilters();
+  renderCard();
+  renderFavList();
+  renderHistoryList();
+  startRoomPolling();
+}
+
+async function leaveRoom(){
+  roomCode = null;
+  try{
+    const pointerRef = myDoc("roomPointer");
+    if(pointerRef) await pointerRef.delete();
+  }catch(e){ /* ignore */ }
+  stopRoomPolling();
+  await loadState(); // falls back to personal state since roomCode is now null
+  buildDeck();
+  renderRoomUI();
+  renderFilters();
+  renderCard();
+  renderFavList();
+  renderHistoryList();
+}
+
+function startRoomPolling(){
+  stopRoomPolling();
+  roomPollInterval = setInterval(syncFromRoom, 4000);
+}
+
+function stopRoomPolling(){
+  if(roomPollInterval){ clearInterval(roomPollInterval); roomPollInterval = null; }
+}
+
+async function syncFromRoom(){
+  if(!roomCode) return;
+  try{
+    const ref = roomDocRef(roomCode);
+    if(ref){
+      const snap = await ref.get();
+      if(snap.exists){
+        const payload = snap.data();
+        if((payload.updatedAt || 0) > lastAppliedUpdatedAt){
+          applyPayload(payload);
+          renderCard();
+          renderFavList();
+          renderHistoryList();
+          renderRemainingCount();
+        }
+      }
+    }
+  }catch(e){ /* sync failed silently, will retry on next poll */ }
+}
+
+function renderRoomUI(){
+  const joinView = document.getElementById('roomJoinView');
+  const connectedView = document.getElementById('roomConnectedView');
+  const section = document.getElementById('roomSection');
+  section.hidden = !dbCap || !myId || !!codeGame; // rooms need a signed-in viewer
+  renderCodeUI();
+  if(privacyMode){
+    // Rooms require shared storage, which is incompatible with privacy mode.
+    joinView.style.display = 'block';
+    connectedView.style.display = 'none';
+    section.classList.remove('connected');
+    document.getElementById('roomJoinForm').style.display = 'none';
+    document.getElementById('roomCreateBtn').style.display = 'none';
+    document.getElementById('roomHint').textContent =
+      "Private Rooms are turned off while Privacy Mode is on, since rooms require saving shared data. Turn off Privacy Mode above to use rooms.";
+    return;
+  }
+  document.getElementById('roomJoinForm').style.display = 'flex';
+  document.getElementById('roomCreateBtn').style.display = 'inline-block';
+  if(roomCode){
+    joinView.style.display = 'none';
+    connectedView.style.display = 'block';
+    section.classList.add('connected');
+    document.getElementById('roomCodeDisplay').textContent = roomCode;
+  } else {
+    joinView.style.display = 'block';
+    connectedView.style.display = 'none';
+    section.classList.remove('connected');
+    document.getElementById('roomHint').textContent =
+      "Enter any code to create a room, or type your partner's code to join theirs. Both phones in the same room stay in sync — same deck progress, same favorites, same history.";
+  }
+}
+
+async function togglePrivacyMode(turnOn){
+  endCodeGame();
+  if(turnOn){
+    // Leaving any room first, since rooms need shared storage.
+    if(roomCode){
+      await leaveRoom();
+    }
+    privacyMode = true;
+  } else {
+    privacyMode = false;
+    // Re-load whatever was last actually saved, since privacy mode kept
+    // everything in memory-only and didn't touch storage while it was on.
+    await loadState();
+    if(!(deck.length > 0 && deck[currentIndex])){
+      buildDeck();
+    }
+  }
+  document.getElementById('privacySection').classList.toggle('active', privacyMode);
+  renderRoomUI();
+  renderFilters();
+  renderCard();
+  renderFavList();
+  renderHistoryList();
+}
+
+async function clearAllMyData(){
+  endCodeGame();
+  try{
+    const progressRef = myDoc("progress");
+    if(progressRef) await progressRef.delete();
+    const prefsRef = myDoc("prefs");
+    if(prefsRef) await prefsRef.delete();
+    const pointerRef = myDoc("roomPointer");
+    if(pointerRef) await pointerRef.delete();
+  }catch(e){ /* docs may not have existed — fine either way */ }
+  favorites = [];
+  customQuestions = [];
+  history = [];
+  seenQuestions = [];
+  dimMode = false;
+  roomCode = null;
+  stopRoomPolling();
+  applyDimMode();
+  buildDeck();
+  renderRoomUI();
+  renderFilters();
+  renderCard();
+  renderFavList();
+  renderHistoryList();
+}
+
+/* ---------- Rendering ---------- */
+function renderFilters(){
+  const wrap = document.getElementById('filters');
+  wrap.innerHTML = '';
+  Object.entries(CATEGORIES).forEach(([key, val]) => {
+    const chip = document.createElement('div');
+    chip.className = 'filter-chip' + (activeFilters.has(key) ? ' active' : '');
+    chip.style.background = activeFilters.has(key) ? val.color : '';
+    chip.style.borderColor = val.color;
+    chip.textContent = val.label;
+    chip.addEventListener('click', () => {
+      if(takePickOnly(key)){
+        // now the only category
+      } else if(activeFilters.has(key)){
+        if(activeFilters.size > 1) activeFilters.delete(key);
+      } else {
+        activeFilters.add(key);
+      }
+      renderFilters();
+      buildDeck();
+      renderCard();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+function renderRemainingCount(){
+  if(codeGame){
+    renderCodeUI();
+    document.getElementById('remainingCount').textContent = `Card ${currentIndex + 1} of ${deck.length} · every phone in this game should match`;
+    return;
+  }
+  const pool = allQuestions().filter(q => activeFilters.has(q.cat));
+  const seenSet = new Set(seenQuestions);
+  const unseenCount = pool.filter(q => !seenSet.has(q.text)).length;
+  document.getElementById('remainingCount').textContent =
+    `${pool.length} total in filter · ${unseenCount} not yet seen this cycle · ${deck.length - currentIndex} left in current batch`;
+}
+
+function renderTurnIndicator(){
+  if(codeGame) currentTurn = currentIndex % 2 + 1;
+  document.getElementById('turnIndicator').textContent = `PLAYER ${currentTurn}'S TURN TO ANSWER FIRST`;
+}
+
+function isFavorited(text){
+  return favorites.includes(text);
+}
+
+function renderFavButton(text){
+  const btn = document.getElementById('favBtn');
+  const active = isFavorited(text);
+  btn.textContent = active ? '★' : '☆';
+  btn.classList.toggle('active', active);
+}
+
+function renderFavList(){
+  const list = document.getElementById('favList');
+  document.getElementById('favCount').textContent = favorites.length;
+  if(favorites.length === 0){
+    list.innerHTML = '<div class="empty-note">No favorites saved yet — tap the star on any card.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  favorites.forEach((text, i) => {
+    const row = document.createElement('div');
+    row.className = 'fav-item';
+    row.innerHTML = `<span>${esc(text)}</span><button class="fav-remove" data-i="${i}">remove</button>`;
+    row.querySelector('.fav-remove').addEventListener('click', async () => {
+      favorites.splice(i, 1);
+      await saveState();
+      renderFavList();
+      renderFavButton(document.getElementById('questionText').textContent);
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderHistoryList(){
+  const list = document.getElementById('historyList');
+  document.getElementById('historyCount').textContent = history.length;
+  if(history.length === 0){
+    list.innerHTML = '<div class="empty-note">No questions asked yet tonight.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  // Most recent first
+  [...history].reverse().forEach((h, i) => {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+    row.innerHTML = `<span class="h-num">${history.length - i}.</span>${esc(h.text)}`;
+    list.appendChild(row);
+  });
+}
+
+function renderCard(){
+  if(deck.length === 0){ buildDeck(); }
+  const q = deck[currentIndex];
+  const cat = CATEGORIES[q.cat];
+  const tag = document.getElementById('catTag');
+  tag.textContent = cat.label;
+  tag.style.background = cat.color;
+  document.getElementById('questionText').textContent = q.text;
+  document.getElementById('cardNum').textContent = `${currentIndex + 1} / ${deck.length}`;
+  let statusMsg = currentIndex + 1 >= deck.length ? "Last card in this batch — more will load automatically" : "";
+  if(justCycled) statusMsg = "🎉 You've been through every question in this filter! Starting a fresh lap — nothing repeats until you've seen it all again.";
+  document.getElementById('deckStatus').textContent = statusMsg;
+  renderFavButton(q.text);
+  renderFollowUp();
+  renderRemainingCount();
+  renderTurnIndicator();
+}
+
+function applyDimMode(){
+  document.body.classList.toggle('dim', dimMode);
+  document.getElementById('darkModeBtn').textContent = dimMode ? '☀️ NORMAL MODE' : '🌙 DIM MODE';
+}
+
+/* ---------- Event wiring ---------- */
+function logToHistory(q){
+  history.push({ text: q.text, cat: q.cat });
+  if(!seenQuestions.includes(q.text)) seenQuestions.push(q.text);
+  saveState();
+  renderHistoryList();
+}
+
+function advanceCard(){
+  const flipcard = document.getElementById('flipcard');
+  flipcard.classList.add('flipping');
+  setTimeout(() => {
+    currentIndex++;
+    currentTurn = currentTurn === 1 ? 2 : 1;
+    if(currentIndex >= deck.length){
+      buildDeck();
+    }
+    renderCard();
+    logToHistory(deck[currentIndex]);
+    flipcard.classList.remove('flipping');
+  }, 180);
+}
+
+document.getElementById('nextBtn').addEventListener('click', advanceCard);
+
+document.getElementById('moreBtn').addEventListener('click', () => {
+  followUpOpenFor = deck[currentIndex].text;
+  renderFollowUp();
+});
+
+document.getElementById('shuffleBtn').addEventListener('click', () => {
+  buildDeck();
+  renderCard();
+});
+
+/* Swipe gesture support (mobile): swipe left = next card */
+(function(){
+  const area = document.getElementById('deckArea');
+  let startX = 0, startY = 0;
+  area.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  area.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
+      advanceCard(); // swipe either direction draws the next card
+    }
+  }, { passive: true });
+})();
+
+document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+  if(!await ask("Clear tonight's history? Favorites won't be affected.")) return;
+  history = [];
+  await saveState();
+  renderHistoryList();
+});
+
+/* Print / export the full deck as a plain list, grouped by category */
+document.getElementById('printBtn').addEventListener('click', () => {
+  const view = document.getElementById('printView');
+  let html = '<h2>THE CONVERSATION DECK — FULL LIST</h2>';
+  Object.entries(CATEGORIES).forEach(([key, val]) => {
+    const items = allQuestions().filter(q => q.cat === key);
+    if(!items.length) return;
+    html += `<div class="print-cat"><h3>${val.label.toUpperCase()} (${items.length})</h3><ol>`;
+    items.forEach(q => { html += `<li>${esc(q.text)}${q.more ? ' Follow-up: ' + esc(q.more) : ''}</li>`; });
+    html += '</ol></div>';
+  });
+  showDeckList(view, html);
+});
+
+document.getElementById('favBtn').addEventListener('click', async () => {
+  const text = document.getElementById('questionText').textContent;
+  if(isFavorited(text)){
+    favorites = favorites.filter(t => t !== text);
+  } else {
+    favorites.push(text);
+  }
+  await saveState();
+  renderFavButton(text);
+  renderFavList();
+});
+
+document.getElementById('addCustomBtn').addEventListener('click', async () => {
+  const input = document.getElementById('customInput');
+  const text = input.value.trim();
+  if(!text) return;
+  customQuestions.push({ cat: "custom", text });
+  await saveState();
+  input.value = '';
+  buildDeck();
+  renderCard();
+});
+document.getElementById('customInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') document.getElementById('addCustomBtn').click();
+});
+
+document.getElementById('darkModeBtn').addEventListener('click', async () => {
+  dimMode = !dimMode;
+  applyDimMode();
+  await saveState();
+});
+
+document.getElementById('resetDeckBtn').addEventListener('click', async () => {
+  if(await ask("Reset the deck completely? This clears which questions have been seen and tonight's history, so every question becomes available again — good for a new couple using this, or to start fresh yourselves. Favorites and custom questions are NOT affected.")){
+    resetDeck();
+  }
+});
+
+/* ---------- Room button wiring ---------- */
+document.getElementById('privacyModeToggle').addEventListener('change', async (e) => {
+  await togglePrivacyMode(e.target.checked);
+});
+
+document.getElementById('clearAllDataBtn').addEventListener('click', async () => {
+  if(await ask("This permanently deletes everything saved for this app — favorites, history, custom questions, and your dim mode preference. This cannot be undone. Any room you're connected to is left first, but the room itself (and your partner's copy) is not deleted. Continue?")){
+    await clearAllMyData();
+  }
+});
+
+document.getElementById('roomJoinBtn').addEventListener('click', async () => {
+  const input = document.getElementById('roomCodeInput');
+  const code = input.value.trim();
+  if(!code){ tell("Type a room code first — any code works, or generate one below."); return; }
+  await joinRoom(code);
+});
+document.getElementById('roomCodeInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') document.getElementById('roomJoinBtn').click();
+});
+document.getElementById('roomCreateBtn').addEventListener('click', async () => {
+  const code = generateRoomCode();
+  document.getElementById('roomCodeInput').value = code;
+  await joinRoom(code);
+});
+document.getElementById('syncNowBtn').addEventListener('click', async () => {
+  await syncFromRoom();
+});
+document.getElementById('leaveRoomBtn').addEventListener('click', async () => {
+  if(await ask("Leave this room? Your phone will switch back to solo local progress. The room itself and your partner's phone are unaffected.")){
+    await leaveRoom();
+  }
+});
+
+wireExtras();
+
+/* ---------- Init ---------- */
+async function init(){
+  // Resolve the runtime capabilities this published page needs. Both
+  // resolve null when unavailable (not granted, older host, etc.) — every
+  // persistence function above already guards for that and degrades to
+  // in-memory-only play for this session, same as the original design.
+  try{
+    dbCap = await window.claude.use("db");
+  }catch(e){ dbCap = null; }
+  try{
+    const userCap = await window.claude.use("user");
+    myId = userCap ? await userCap.id() : null;
+  }catch(e){ myId = null; }
+
+  await loadState();
+  applyDimMode();
+  renderFilters();
+  renderRoomUI();
+
+  dealInLastCall();
+  const resumingValidSession = deck.length > 0 && deck[currentIndex];
+  if(!resumingValidSession){
+    buildDeck();
+    renderCard();
+    logToHistory(deck[currentIndex]);
+  } else {
+    renderCard();
+  }
+
+  renderFavList();
+  renderHistoryList();
+
+  if(roomCode) startRoomPolling();
+}
+init();
+</script>
+</body>
+</html>
