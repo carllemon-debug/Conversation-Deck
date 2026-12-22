@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Conversation Deck</title>
 <meta name="claude:search" content="A large conversation card deck for couples on a night out or a trip. Players draw question cards by category, from funny and nostalgic to deeper talks, guessing games, plans for next year and dares, and some cards open a follow-up. It has favorites, history, custom questions, a dim mode, game codes that deal the same cards on several phones, and private rooms that keep signed-in phones in sync. Styled like a vintage paper card. Also known as date night questions or couples question cards.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Convo Deck">
+<meta name="theme-color" content="#EBE0C8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -424,6 +429,8 @@
     <div id="historyList"></div>
     <button id="clearHistoryBtn">CLEAR HISTORY</button>
   </details>
+
+  <div id="offlineNote" role="status" style="text-align:center; margin-top:24px; font-size:14px;"></div>
 
   <footer>PULL ONE OUT BETWEEN STOPS — NO WRONG ANSWERS</footer>
 
@@ -2576,6 +2583,18 @@ async function init(){
   if(roomCode) startRoomPolling();
 }
 init();
+</script>
+<script>
+/* Offline play: sw.js keeps a copy of the site on this device. */
+(async () => {
+  if(!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if(/claude/.test(location.hostname)) return; // the Claude-hosted copy can't do this
+  try{
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    document.getElementById('offlineNote').textContent = 'Saved on this device. Ready to play offline.';
+  }catch(e){ /* the online version still works */ }
+})();
 </script>
 </body>
 </html>
